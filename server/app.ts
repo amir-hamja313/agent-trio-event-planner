@@ -22,13 +22,24 @@ export function parseAllowedOrigins(clientOrigin?: string): string[] {
     .filter(Boolean);
 }
 
+export function isSameHostOrigin(origin: string, host?: string): boolean {
+  if (!host) return false;
+  return origin === `https://${host}` || origin === `http://${host}`;
+}
+
 export function isOriginAllowed(
   origin: string | undefined,
   nodeEnv: string,
-  allowedOrigins: string[]
+  allowedOrigins: string[],
+  requestHost?: string
 ): boolean {
-  // Always allow same-origin / server-to-server / curl requests (no Origin header)
+  // Allow non-browser / same-origin requests without Origin header
   if (!origin) return true;
+
+  // Always allow true same-origin requests (e.g. module scripts with crossorigin or same-origin POSTs)
+  if (isSameHostOrigin(origin, requestHost)) {
+    return true;
+  }
 
   if (nodeEnv === 'production') {
     if (allowedOrigins.length === 0) {
@@ -50,29 +61,37 @@ export function createApp(options: CreateAppOptions = {}) {
   const app = express();
   app.set('trust proxy', 1);
 
-  app.use(
-    cors({
+  app.use(express.json({ limit: '512kb' }));
+
+  // Serve built frontend static assets without API CORS restrictions
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const distDir = path.resolve(__dirname, '../dist');
+  if (fs.existsSync(distDir)) {
+    app.use(express.static(distDir));
+  }
+
+  // Apply CORS policy to /api routes with same-host awareness
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    const requestHost = req.get('host');
+    const corsMiddleware = cors({
       origin: (origin, callback) => {
-        if (isOriginAllowed(origin, nodeEnv, allowedOrigins)) {
+        if (isOriginAllowed(origin, nodeEnv, allowedOrigins, requestHost)) {
           callback(null, true);
         } else {
           callback(new Error('CORS_ORIGIN_DENIED'));
         }
       },
-    })
-  );
-
-  app.use(express.json({ limit: '512kb' }));
+    });
+    corsMiddleware(req, res, next);
+  });
 
   app.use('/api', createPlanRouter(options.orchestrate));
 
-  // Serve built frontend in production if dist/ exists
-  const __dirname = path.dirname(fileURLToPath(import.meta.url));
-  const distDir = path.resolve(__dirname, '../dist');
   if (fs.existsSync(distDir)) {
-    app.use(express.static(distDir));
     app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api')) return next();
+      if (req.path.startsWith('/api') || req.path.startsWith('/assets/')) {
+        return next();
+      }
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
