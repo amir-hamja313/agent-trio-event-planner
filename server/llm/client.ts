@@ -45,7 +45,7 @@ export function getLlmConfig(): LlmConfig {
   )
     .trim()
     .replace(/\/+$/, '');
-  const model = (process.env.LLM_MODEL || 'gemini-2.5-flash').trim();
+  const model = (process.env.LLM_MODEL || 'gemini-3.5-flash-lite').trim();
   const timeoutMs = Number(process.env.LLM_TIMEOUT_MS) || 45000;
 
   return { baseUrl, apiKey, model, timeoutMs };

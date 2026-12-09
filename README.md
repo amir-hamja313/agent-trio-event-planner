@@ -45,7 +45,7 @@ Express API Server (server/index.ts)
    CLIENT_ORIGIN=http://localhost:5173
    LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
    LLM_API_KEY=your_actual_api_key_here
-   LLM_MODEL=gemini-2.5-flash
+   LLM_MODEL=gemini-3.5-flash-lite
    ```
 
 3. **Run in development mode (Express + Vite):**
