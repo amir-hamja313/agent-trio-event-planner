@@ -37,7 +37,8 @@ function buildMarkdownReport(result: OrchestratedPlanResponse): string {
     '',
     `## Checklist`,
     ...plan.workhorse.checklist.map(
-      (c) => `- [ ] **${c.task}** (Due: ${c.deadline}, Priority: ${c.priority}, Owner: ${c.owner})`
+      (c) =>
+        `- [ ] **${c.task}** (Due: ${c.deadline}, Priority: ${c.priority}, Owner: ${c.owner})`
     ),
     '',
     `## Review Status: ${review.status}`,
@@ -70,8 +71,8 @@ export const ExportActions: React.FC<ExportActionsProps> = ({
     .slice(0, 40);
 
   return (
-    <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E4DF] bg-white px-5 py-3.5 shadow-xs">
-      <div className="text-xs font-medium text-[#5A5D65]">
+    <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-5 py-3.5">
+      <div className="text-xs font-medium text-[var(--text-secondary)]">
         Export or print your finalized event plan
       </div>
 
@@ -79,7 +80,7 @@ export const ExportActions: React.FC<ExportActionsProps> = ({
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D6CF] bg-white px-3 py-1.5 text-xs font-semibold text-[#141517] transition hover:bg-[#F8F7F4]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-border)]"
         >
           <Printer className="h-3.5 w-3.5" aria-hidden="true" />
           Print Plan
@@ -94,7 +95,7 @@ export const ExportActions: React.FC<ExportActionsProps> = ({
               'application/json'
             )
           }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D6CF] bg-white px-3 py-1.5 text-xs font-semibold text-[#141517] transition hover:bg-[#F8F7F4]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-border)]"
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
           Export JSON
@@ -109,7 +110,7 @@ export const ExportActions: React.FC<ExportActionsProps> = ({
               'text/markdown'
             )
           }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8D6CF] bg-white px-3 py-1.5 text-xs font-semibold text-[#141517] transition hover:bg-[#F8F7F4]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-border)]"
         >
           <FileText className="h-3.5 w-3.5" aria-hidden="true" />
           Export Markdown
@@ -118,7 +119,7 @@ export const ExportActions: React.FC<ExportActionsProps> = ({
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--danger)] transition hover:opacity-85"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           Clear Saved Plan

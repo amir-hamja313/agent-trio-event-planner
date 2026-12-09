@@ -3,8 +3,10 @@ import {
   AlertCircle,
   BrainCircuit,
   Hammer,
+  Moon,
   ShieldAlert,
   Sparkles,
+  Sun,
 } from 'lucide-react';
 import { BudgetBreakdown } from './components/BudgetBreakdown';
 import { Checklist } from './components/Checklist';
@@ -22,6 +24,21 @@ import type {
 } from './types/plan';
 
 const STORAGE_KEY = 'agent-trio-state-v1';
+const THEME_STORAGE_KEY = 'agent-trio-theme';
+
+type Theme = 'dark' | 'light';
+
+function getInitialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return 'dark';
+}
 
 function getDefaultDate(): string {
   const dt = new Date();
@@ -69,6 +86,7 @@ function loadPersistedState(): PersistedState {
 
 export function App() {
   const initial = loadPersistedState();
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [input, setInput] = useState<PlanningInput>(initial.input);
   const [result, setResult] = useState<OrchestratedPlanResponse | null>(
     initial.result
@@ -83,6 +101,20 @@ export function App() {
   } | null>(null);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'light') {
+      root.classList.add('light');
+    } else {
+      root.classList.remove('light');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme]);
 
   useEffect(() => {
     fetchHealth()
@@ -147,46 +179,78 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F7F4] text-[#141517]">
+    <div className="min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)]">
       {/* Top Bar */}
-      <header className="no-print border-b border-[#E5E4DF] bg-white/90 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+      <header className="no-print sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#141517] text-white shadow-xs">
-              <Sparkles className="h-5 w-5 text-indigo-300" aria-hidden="true" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-[#141517]">
+              <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)] sm:text-lg">
                 The Agent Trio
               </h1>
-              <p className="text-xs text-[#5A5D65]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Mastermind · Workhorse · Devil&apos;s Advocate Event Planner
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {healthError ? (
-              <span className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-medium text-red-700">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-1 text-xs font-medium text-[var(--danger)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--danger)]" />
                 API Offline
               </span>
             ) : health ? (
               <span
-                className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
+                style={
                   health.llm.configured
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : 'border-amber-200 bg-amber-50 text-amber-800'
-                }`}
+                    ? {
+                        borderColor: 'var(--success-border)',
+                        backgroundColor: 'var(--success-soft)',
+                        color: 'var(--success)',
+                      }
+                    : {
+                        borderColor: 'var(--warning-border)',
+                        backgroundColor: 'var(--warning-soft)',
+                        color: 'var(--warning)',
+                      }
+                }
               >
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{
+                    backgroundColor: health.llm.configured
+                      ? 'var(--success)'
+                      : 'var(--warning)',
+                  }}
+                />
                 {health.llm.configured
                   ? `LLM Ready (${health.llm.model})`
                   : 'LLM API Key Not Configured'}
               </span>
             ) : (
-              <span className="rounded-full border border-[#E5E4DF] bg-[#F8F7F4] px-3 py-1 text-xs font-medium text-[#5A5D65]">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
                 Checking API…
               </span>
             )}
+
+            <button
+              type="button"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] transition hover:border-[var(--accent-border)] hover:text-[var(--text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4 text-[var(--warning)]" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
       </header>
@@ -201,18 +265,27 @@ export function App() {
         {error && (
           <div
             role="alert"
-            className="no-print rounded-2xl border border-red-200 bg-red-50 p-4 text-red-900"
+            className="no-print rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] p-4 text-[var(--text-primary)]"
           >
             <div className="flex items-start gap-3">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+              <AlertCircle
+                className="mt-0.5 h-5 w-5 shrink-0 text-[var(--danger)]"
+                aria-hidden="true"
+              />
               <div>
-                <h2 className="text-sm font-bold">Could not generate plan</h2>
-                <p className="mt-0.5 text-sm">{error.message}</p>
+                <h2 className="text-sm font-bold text-[var(--danger)]">
+                  Could not generate plan
+                </h2>
+                <p className="mt-0.5 text-sm text-[var(--text-primary)]">
+                  {error.message}
+                </p>
                 {error.details && error.details.length > 0 && (
-                  <ul className="mt-2 list-inside list-disc space-y-0.5 text-xs">
+                  <ul className="mt-2 list-inside list-disc space-y-0.5 text-xs text-[var(--text-secondary)]">
                     {error.details.map((d, idx) => (
                       <li key={idx}>
-                        <span className="font-semibold">{d.field}:</span>{' '}
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          {d.field}:
+                        </span>{' '}
                         {d.message}
                       </li>
                     ))}
@@ -231,40 +304,40 @@ export function App() {
         />
 
         {!isLoading && !result && (
-          <section className="no-print rounded-2xl border border-dashed border-[#D8D6CF] bg-white/70 p-8 text-center">
-            <h2 className="text-base font-semibold text-[#141517]">
+          <section className="no-print rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 text-center">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Ready to plan your event
             </h2>
-            <p className="mx-auto mt-1 max-w-xl text-sm text-[#5A5D65]">
+            <p className="mx-auto mt-1 max-w-xl text-sm text-[var(--text-secondary)]">
               Fill in the event brief above or pick a preset. Three specialized AI
               agents and deterministic server checks will collaborate to produce a
               verified plan.
             </p>
             <div className="mx-auto mt-6 grid max-w-3xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
-              <div className="rounded-xl border border-[#EFECE6] bg-white p-4">
-                <div className="flex items-center gap-2 text-xs font-semibold text-indigo-800">
-                  <BrainCircuit className="h-4 w-4" />
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent)]">
+                  <BrainCircuit className="h-4 w-4" aria-hidden="true" />
                   Mastermind
                 </div>
-                <p className="mt-1.5 text-xs text-[#5A5D65]">
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   Structures constraints, assigns owners, sets priorities, and maps task dependencies.
                 </p>
               </div>
-              <div className="rounded-xl border border-[#EFECE6] bg-white p-4">
-                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
-                  <Hammer className="h-4 w-4" />
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--success)]">
+                  <Hammer className="h-4 w-4" aria-hidden="true" />
                   Workhorse
                 </div>
-                <p className="mt-1.5 text-xs text-[#5A5D65]">
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   Builds the chronological schedule, INR budget with contingency, and checklist.
                 </p>
               </div>
-              <div className="rounded-xl border border-[#EFECE6] bg-white p-4">
-                <div className="flex items-center gap-2 text-xs font-semibold text-amber-800">
-                  <ShieldAlert className="h-4 w-4" />
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--warning)]">
+                  <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                   Devil&apos;s Advocate
                 </div>
-                <p className="mt-1.5 text-xs text-[#5A5D65]">
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   Audits conflicts, budget overruns, and risks—triggering 1 revision cycle if needed.
                 </p>
               </div>

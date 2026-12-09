@@ -1,8 +1,68 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: dark;
+  --bg-main: #0B0D12;
+  --bg-card: #131720;
+  --bg-elevated: #191F2B;
+  --border-subtle: #252C3A;
+  --border-input: #2F384A;
+  --text-primary: #F1F3F8;
+  --text-secondary: #929BAD;
+  --accent: #8B7CFF;
+  --accent-soft: rgba(139, 124, 255, 0.14);
+  --accent-border: rgba(139, 124, 255, 0.32);
+  --success: #35C98A;
+  --success-soft: rgba(53, 201, 138, 0.12);
+  --success-border: rgba(53, 201, 138, 0.30);
+  --warning: #F4B84A;
+  --warning-soft: rgba(244, 184, 74, 0.12);
+  --warning-border: rgba(244, 184, 74, 0.32);
+  --danger: #F16C75;
+  --danger-soft: rgba(241, 108, 117, 0.12);
+  --danger-border: rgba(241, 108, 117, 0.32);
+  --btn-primary-bg: #8B7CFF;
+  --btn-primary-hover: #7A69F8;
+  --btn-primary-text: #0B0D12;
+}
+
+:root.light {
+  color-scheme: light;
+  --bg-main: #F8F7F4;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #FAF9F6;
+  --border-subtle: #E5E4DF;
+  --border-input: #D8D6CF;
+  --text-primary: #141517;
+  --text-secondary: #5A5D65;
+  --accent: #4F46E5;
+  --accent-soft: rgba(79, 70, 229, 0.08);
+  --accent-border: rgba(79, 70, 229, 0.24);
+  --success: #047857;
+  --success-soft: rgba(4, 120, 87, 0.08);
+  --success-border: rgba(4, 120, 87, 0.24);
+  --warning: #B45309;
+  --warning-soft: rgba(180, 83, 9, 0.08);
+  --warning-border: rgba(180, 83, 9, 0.24);
+  --danger: #DC2626;
+  --danger-soft: rgba(220, 38, 38, 0.08);
+  --danger-border: rgba(220, 38, 38, 0.24);
+  --btn-primary-bg: #141517;
+  --btn-primary-hover: #2A2C32;
+  --btn-primary-text: #FFFFFF;
+}
+
 @layer base {
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--text-primary);
   }
 
   .font-mono-num {
@@ -12,13 +72,29 @@
 }
 
 /* Form validation: defer error styling until user commits/blurs or submits */
+.field-input {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-input);
+  color: var(--text-primary);
+}
+
+.field-input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+.field-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
 .field-input:is(:user-invalid, .user-invalid-fallback) {
-  border-color: #dc2626;
-  background-color: #fef2f2;
+  border-color: var(--danger);
+  background-color: var(--danger-soft);
 }
 
 .field-input:is(:user-valid) {
-  border-color: #16a34a;
+  border-color: var(--success);
 }
 
 /* Responsive accessible table container */
@@ -44,10 +120,10 @@
 
   .schedule-responsive-table tbody tr {
     margin-bottom: 0.75rem;
-    border: 1px solid #e5e4df;
+    border: 1px solid var(--border-subtle);
     border-radius: 0.5rem;
     padding: 0.75rem;
-    background: #ffffff;
+    background: var(--bg-elevated);
   }
 
   .schedule-responsive-table tbody td {
@@ -58,7 +134,7 @@
   .schedule-responsive-table tbody td[data-label]::before {
     content: attr(data-label) ": ";
     font-weight: 600;
-    color: #5a5d65;
+    color: var(--text-secondary);
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.03em;
@@ -66,8 +142,19 @@
   }
 }
 
-/* Print-friendly final plan */
+/* Print-friendly final plan (always crisp ink on white) */
 @media print {
+  :root,
+  :root.light {
+    color-scheme: light;
+    --bg-main: #ffffff;
+    --bg-card: #ffffff;
+    --bg-elevated: #faf9f6;
+    --border-subtle: #d4d4d8;
+    --text-primary: #000000;
+    --text-secondary: #3f3f46;
+  }
+
   body {
     background: #ffffff !important;
     color: #000000 !important;

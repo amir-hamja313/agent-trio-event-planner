@@ -23,82 +23,104 @@ export const Checklist: React.FC<ChecklistProps> = ({
   return (
     <section
       aria-labelledby="checklist-heading"
-      className="rounded-2xl border border-[#E5E4DF] bg-white p-6 shadow-xs print-break-inside-avoid"
+      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 print-break-inside-avoid"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <CheckSquare className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <CheckSquare className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
             <h2
               id="checklist-heading"
-              className="text-lg font-semibold text-[#141517]"
+              className="text-lg font-semibold text-[var(--text-primary)]"
             >
               Actionable Checklist
             </h2>
           </div>
-          <p className="mt-0.5 text-xs text-[#5A5D65]">
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
             Pre-event & event-day execution tasks (saved automatically in browser)
           </p>
         </div>
 
-        <div className="font-mono-num text-xs font-semibold text-[#141517]">
+        <div className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
           {completedCount}/{checklist.length} done ({pct}%)
         </div>
       </div>
 
-      <div className="mb-4 h-2 w-full overflow-hidden rounded-full bg-[#EFECE6]">
+      <div className="mb-4 h-2 w-full overflow-hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
         <div
-          style={{ width: `${pct}%` }}
-          className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+          style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }}
+          className="h-full rounded-full transition-all duration-300"
         />
       </div>
 
       <ul className="space-y-2">
         {checklist.map((item, idx) => {
           const isChecked = completedSet.has(idx);
+          const priorityStyle =
+            item.priority === 'high'
+              ? {
+                  color: 'var(--danger)',
+                  backgroundColor: 'var(--danger-soft)',
+                  borderColor: 'var(--danger-border)',
+                }
+              : item.priority === 'medium'
+                ? {
+                    color: 'var(--warning)',
+                    backgroundColor: 'var(--warning-soft)',
+                    borderColor: 'var(--warning-border)',
+                  }
+                : {
+                    color: 'var(--text-secondary)',
+                    backgroundColor: 'var(--bg-card)',
+                    borderColor: 'var(--border-subtle)',
+                  };
+
           return (
             <li key={`${item.task}-${idx}`}>
               <label
+                style={
+                  isChecked
+                    ? {
+                        borderColor: 'var(--success-border)',
+                        backgroundColor: 'var(--success-soft)',
+                      }
+                    : undefined
+                }
                 className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
                   isChecked
-                    ? 'border-emerald-200 bg-emerald-50/40'
-                    : 'border-[#EFECE6] bg-white hover:border-[#D8D6CF] hover:bg-[#FAF9F6]'
+                    ? ''
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--accent-border)]'
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={isChecked}
                   onChange={() => onToggle(idx)}
-                  className="mt-0.5 h-4 w-4 rounded border-[#D8D6CF] text-indigo-600 focus:ring-indigo-600"
+                  className="mt-0.5 h-4 w-4 rounded border-[var(--border-input)] accent-[var(--accent)] focus:ring-[var(--accent)]"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span
                       className={`text-sm font-medium ${
                         isChecked
-                          ? 'text-[#5A5D65] line-through'
-                          : 'text-[#141517]'
+                          ? 'text-[var(--text-secondary)] line-through'
+                          : 'text-[var(--text-primary)]'
                       }`}
                     >
                       {item.task}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase ${
-                        item.priority === 'high'
-                          ? 'bg-red-50 text-red-700'
-                          : item.priority === 'medium'
-                            ? 'bg-amber-50 text-amber-800'
-                            : 'bg-slate-100 text-slate-700'
-                      }`}
+                      style={priorityStyle}
+                      className="rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase"
                     >
                       {item.priority}
                     </span>
                   </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[#5A5D65]">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
                     <span>Owner: {item.owner}</span>
                     <span className="font-mono-num">Due: {item.deadline}</span>
                     {item.category && (
-                      <span className="rounded bg-[#F8F7F4] px-1.5 py-0.5 text-[11px] text-[#5A5D65]">
+                      <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">
                         {item.category}
                       </span>
                     )}
