@@ -67,23 +67,16 @@ export async function runDevilsAdvocateAgent({
   isPostRevision?: boolean;
   signal?: AbortSignal;
 }): Promise<DevilsAdvocateOutput> {
-  const userPrompt = `${
-    isPostRevision
-      ? 'Perform the FINAL post-revision review of this revised event plan.'
-      : 'Audit this initial event plan and identify any conflicts, gaps, overruns, or risks.'
-  }
-
-Event Input:
-${JSON.stringify(input, null, 2)}
-
-Mastermind Plan:
-${JSON.stringify(mastermind, null, 2)}
-
-Workhorse Plan:
-${JSON.stringify(workhorse, null, 2)}
-
-Deterministic Validation Report:
-${JSON.stringify(validation, null, 2)}`;
+  const userPrompt = isPostRevision
+    ? `Perform the FINAL post-revision review of this revised event plan.
+Event Input: ${JSON.stringify(input)}
+Revised Workhorse Plan: ${JSON.stringify(workhorse)}
+Deterministic Validation: ${JSON.stringify(validation)}`
+    : `Audit this initial event plan and identify any conflicts, gaps, overruns, or risks.
+Event Input: ${JSON.stringify(input)}
+Mastermind Plan: ${JSON.stringify(mastermind)}
+Workhorse Plan: ${JSON.stringify(workhorse)}
+Deterministic Validation: ${JSON.stringify(validation)}`;
 
   return callLlmJson({
     agentName: isPostRevision

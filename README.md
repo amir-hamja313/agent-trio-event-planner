@@ -67,13 +67,29 @@ Express API Server (server/index.ts)
 
 ## Google Cloud Run Deployment
 
+### Execution Limits & Security Notes
+
+- **Agent Call Sequence & Revisions**: Runs at most **5 LLM calls** (`Mastermind` → `Workhorse` → `Devil's Advocate`, plus at most **1** `Workhorse` revision → final `Devil's Advocate` when needed).
+- **Pipeline Timeout**: Bounded by `PIPELINE_TIMEOUT_MS` (default `75000` ms / 75s).
+- **Rate Limiting**: In-memory limiter (`15` requests per `5` minutes per IP); note that on Cloud Run this limit is **instance-local** per container instance.
+- **CORS**: Development allows `localhost`; production requires `CLIENT_ORIGIN` for cross-origin requests (same-host requests remain allowed; unauthorized cross-origin requests return `403`).
+- **Zod Advisory (`GHSA-mrhx-c7xc-m3w5`)**: Currently pinned on `zod@^3.24.2` to preserve v3 schema compatibility, mitigated via `64 KB` request body limits, `100 KB` LLM output limits, and explicit `.max()` array bounds on all schemas. Upgrading to `zod@^4.6.7` is documented as a future major migration.
+
 ### Required Environment Variables
 
 - `GEMINI_API_KEY` — Required server-side Gemini API key (never exposed to browser).
 - `GEMINI_MODEL` — Optional model override (default: `gemini-3.5-flash-lite`).
-- `CLIENT_ORIGIN` — **Required** when `NODE_ENV=production` (e.g. `https://your-service.run.app`). Server aborts startup if missing in production.
+- `CLIENT_ORIGIN` — Recommended in production (`NODE_ENV=production`) for cross-origin access; unauthorized cross-origin requests are rejected with `403`.
 - `PORT` — Automatically injected by Cloud Run (default: `8080`).
 - `PIPELINE_TIMEOUT_MS` — Optional overall orchestration timeout in ms (default: `75000`).
+
+### Test & Build Commands
+
+```bash
+npm test
+npm run typecheck
+npm run build
+```
 
 ### Deploy Command
 

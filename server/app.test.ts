@@ -84,3 +84,48 @@ test('POST /api/plan returns safe error responses without stack traces', async (
     assert.ok(!body.error.includes('D:\\'));
   });
 });
+
+test('POST /api/plan rejects oversized >64KB request body with 413 PAYLOAD_TOO_LARGE', async () => {
+  const app = createApp({
+    nodeEnv: 'production',
+    clientOrigin: 'https://allowed.example.com',
+  });
+
+  await withServer(app, async (baseUrl) => {
+    const oversized = JSON.stringify({
+      eventType: 'A'.repeat(70 * 1024),
+      date: '2026-12-30',
+      budget: 50000,
+      guests: 50,
+    });
+    const res = await fetch(`${baseUrl}/api/plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: oversized,
+    });
+    assert.equal(res.status, 413);
+    const body = (await res.json()) as { code: string };
+    assert.equal(body.code, 'PAYLOAD_TOO_LARGE');
+  });
+});
+
+test('responses include security headers and omit X-Powered-By', async () => {
+  const app = createApp({ nodeEnv: 'production', clientOrigin: 'https://allowed.example.com' });
+  await withServer(app, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/health`);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(res.headers.get('x-frame-options'), 'DENY');
+    assert.equal(res.headers.get('x-powered-by'), null);
+  });
+});
+
+test('same-host Origin header is allowed in production even without CLIENT_ORIGIN', async () => {
+  assert.equal(
+    isOriginAllowed('https://agent-trio.run.app', 'production', [], 'agent-trio.run.app'),
+    true
+  );
+  assert.equal(
+    isOriginAllowed('https://evil.example.com', 'production', [], 'agent-trio.run.app'),
+    false
+  );
+});

@@ -275,6 +275,15 @@ export async function callLlmJson<T>({
       );
     }
 
+    if (rawContent.length > 100_000) {
+      console.error(`[${agentName}] Provider output exceeded 100KB limit (${rawContent.length} chars).`);
+      throw new LlmError(
+        'The AI planning service returned an oversized response. Please try again.',
+        'MALFORMED_JSON',
+        502
+      );
+    }
+
     const jsonText = extractJsonText(rawContent);
     let parsed: unknown;
     try {

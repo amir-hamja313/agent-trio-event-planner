@@ -68,6 +68,7 @@ export const PlanningProgress: React.FC<PlanningProgressProps> = ({
   if (isLoading) {
     return (
       <section
+        role="status"
         aria-live="polite"
         className="no-print mindly-card border-[var(--accent-border)] bg-[var(--color-blue-tint)]"
       >

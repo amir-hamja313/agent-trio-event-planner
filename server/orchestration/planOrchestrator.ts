@@ -15,6 +15,29 @@ import { validatePlanDeterministically } from '../validation/planValidator.js';
 export const DEFAULT_PIPELINE_TIMEOUT_MS =
   Number(process.env.PIPELINE_TIMEOUT_MS) || 75_000;
 
+const PLAN_CACHE_TTL_MS = 10 * 60 * 1000;
+const PLAN_CACHE_MAX_ENTRIES = 25;
+const planCache = new Map<
+  string,
+  { expiresAt: number; response: OrchestratedPlanResponse }
+>();
+
+function buildPlanCacheKey(input: PlanningInput): string {
+  return JSON.stringify({
+    eventType: input.eventType.trim().toLowerCase(),
+    date: input.date,
+    budget: input.budget,
+    currency: input.currency,
+    guests: input.guests,
+    location: input.location?.trim().toLowerCase() ?? '',
+    preferredStartTime: input.preferredStartTime ?? '',
+  });
+}
+
+export function clearPlanCache(): void {
+  planCache.clear();
+}
+
 export interface OrchestratorOptions {
   timeoutMs?: number;
   agents?: {
@@ -151,6 +174,23 @@ export async function orchestrateEventPlan(
   const mastermindFn = options.agents?.mastermind ?? runMastermindAgent;
   const workhorseFn = options.agents?.workhorse ?? runWorkhorseAgent;
   const devilFn = options.agents?.devil ?? runDevilsAdvocateAgent;
+  const useCache = !options.agents;
+  const cacheKey = useCache ? buildPlanCacheKey(input) : '';
+
+  if (useCache) {
+    const cached = planCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      clearTimeout(timer);
+      return {
+        ...cached.response,
+        durationMs: Date.now() - pipelineStart,
+      };
+    }
+    if (cached) {
+      planCache.delete(cacheKey);
+    }
+  }
+
   const agentTrace: AgentTraceStep[] = [];
 
   try {
@@ -304,7 +344,7 @@ export async function orchestrateEventPlan(
       ),
     ];
 
-    return {
+    const response: OrchestratedPlanResponse = {
       plan: {
         planId: mastermind.planId,
         eventSummary: mastermind.eventSummary,
@@ -323,6 +363,19 @@ export async function orchestrateEventPlan(
       agentTrace,
       durationMs: Date.now() - pipelineStart,
     };
+
+    if (useCache) {
+      if (planCache.size >= PLAN_CACHE_MAX_ENTRIES) {
+        const oldestKey = planCache.keys().next().value;
+        if (oldestKey) planCache.delete(oldestKey);
+      }
+      planCache.set(cacheKey, {
+        expiresAt: Date.now() + PLAN_CACHE_TTL_MS,
+        response,
+      });
+    }
+
+    return response;
   } finally {
     clearTimeout(timer);
   }

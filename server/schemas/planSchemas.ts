@@ -81,7 +81,7 @@ export const MastermindOutputSchema = z.object({
     location: z.string().optional(),
     preferredStartTime: z.string().optional(),
   }),
-  tasks: z.array(MastermindTaskSchema).min(3),
+  tasks: z.array(MastermindTaskSchema).min(3).max(30),
 });
 
 export type MastermindOutput = z.infer<typeof MastermindOutputSchema>;
@@ -114,11 +114,11 @@ export const ChecklistItemSchema = z.object({
 });
 
 export const WorkhorseOutputSchema = z.object({
-  schedule: z.array(ScheduleItemSchema).min(1),
-  budget: z.array(BudgetItemSchema).min(1),
-  checklist: z.array(ChecklistItemSchema).min(1),
-  assumptions: z.array(z.string()).default([]),
-  contingencyNotes: z.string().optional(),
+  schedule: z.array(ScheduleItemSchema).min(1).max(60),
+  budget: z.array(BudgetItemSchema).min(1).max(30),
+  checklist: z.array(ChecklistItemSchema).min(1).max(80),
+  assumptions: z.array(z.string().max(300)).max(20).default([]),
+  contingencyNotes: z.string().max(500).optional(),
 });
 
 export type WorkhorseOutput = z.infer<typeof WorkhorseOutputSchema>;
@@ -138,9 +138,9 @@ export const RiskRecommendationSchema = z.object({
 
 export const DevilsAdvocateOutputSchema = z.object({
   status: z.enum(['approved', 'needs_correction']),
-  issues: z.array(ReviewIssueSchema).default([]),
-  corrections: z.array(z.string()).default([]),
-  risks: z.array(RiskRecommendationSchema).default([]),
+  issues: z.array(ReviewIssueSchema).max(30).default([]),
+  corrections: z.array(z.string().max(400)).max(20).default([]),
+  risks: z.array(RiskRecommendationSchema).max(20).default([]),
 });
 
 export type DevilsAdvocateOutput = z.infer<typeof DevilsAdvocateOutputSchema>;

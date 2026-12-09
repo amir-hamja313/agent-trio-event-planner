@@ -167,3 +167,103 @@ test('orchestrateEventPlan aborts and returns TIMEOUT when overall deadline is e
     }
   );
 });
+
+import type { MastermindOutput, PlanningInput, WorkhorseOutput } from '../schemas/planSchemas.js';
+
+const VALID_INPUT: PlanningInput = {
+  eventType: 'Tech Workshop',
+  date: '2026-12-30',
+  budget: 50000,
+  currency: 'INR',
+  guests: 50,
+};
+
+const VALID_MASTERMIND: MastermindOutput = {
+  planId: 'plan-1',
+  eventSummary: 'Tech Workshop for 50 guests',
+  constraints: { date: '2026-12-30', budget: 50000, guests: 50 },
+  tasks: [
+    { id: 't1', description: 'Schedule', owner: 'Org', priority: 'high', dependencies: [] },
+    { id: 't2', description: 'Budget', owner: 'Fin', priority: 'high', dependencies: [] },
+    { id: 't3', description: 'Checklist', owner: 'Vol', priority: 'medium', dependencies: [] },
+  ],
+};
+
+const VALID_WORKHORSE: WorkhorseOutput = {
+  schedule: [
+    { start: '09:00', end: '09:30', activity: 'Setup & Registration', owner: 'Volunteers', parallel: false },
+    { start: '09:30', end: '12:00', activity: 'Workshop Session', owner: 'Speaker', parallel: false },
+    { start: '12:00', end: '12:30', activity: 'Wrap-up & Cleanup', owner: 'Volunteers', parallel: false },
+  ],
+  budget: [
+    { category: 'Venue', amount: 20000, percentage: 40 },
+    { category: 'Catering', amount: 25000, percentage: 50 },
+    { category: 'Contingency', amount: 5000, percentage: 10 },
+  ],
+  checklist: [
+    { task: 'Book venue', deadline: '2026-12-20', priority: 'high', owner: 'Org' },
+    { task: 'Confirm catering', deadline: '2026-12-22', priority: 'high', owner: 'Catering' },
+    { task: 'Test projector', deadline: '2026-12-28', priority: 'medium', owner: 'AV' },
+    { task: 'Print badges', deadline: '2026-12-29', priority: 'medium', owner: 'Vol' },
+    { task: 'Setup registration desk', deadline: '2026-12-30', priority: 'high', owner: 'Vol' },
+  ],
+  assumptions: ['One-day indoor event'],
+};
+
+test('no unnecessary revision when first plan passes both deterministic validator and Devil Advocate', async () => {
+  let mastermindCalls = 0;
+  let workhorseCalls = 0;
+  let devilCalls = 0;
+
+  const res = await orchestrateEventPlan(VALID_INPUT, {
+    agents: {
+      mastermind: async () => {
+        mastermindCalls++;
+        return VALID_MASTERMIND;
+      },
+      workhorse: async () => {
+        workhorseCalls++;
+        return VALID_WORKHORSE;
+      },
+      devil: async () => {
+        devilCalls++;
+        return { status: 'approved', issues: [], corrections: [], risks: [] };
+      },
+    },
+  });
+
+  assert.equal(mastermindCalls, 1);
+  assert.equal(workhorseCalls, 1);
+  assert.equal(devilCalls, 1);
+  assert.equal(res.review.revisionPerformed, false);
+  assert.equal(res.review.status, 'approved');
+});
+
+test('maximum one revision cycle even when post-revision review still needs_correction', async () => {
+  let workhorseCalls = 0;
+  let devilCalls = 0;
+
+  const res = await orchestrateEventPlan(VALID_INPUT, {
+    agents: {
+      mastermind: async () => VALID_MASTERMIND,
+      workhorse: async () => {
+        workhorseCalls++;
+        return VALID_WORKHORSE;
+      },
+      devil: async () => {
+        devilCalls++;
+        return {
+          status: 'needs_correction',
+          issues: [{ type: 'budget', severity: 'high', message: 'Still needs work', target: 'budget' }],
+          corrections: ['Adjust budget'],
+          risks: [],
+        };
+      },
+    },
+  });
+
+  assert.equal(workhorseCalls, 2);
+  assert.equal(devilCalls, 2);
+  assert.equal(res.review.revisionPerformed, true);
+  assert.equal(res.review.status, 'needs_attention');
+});

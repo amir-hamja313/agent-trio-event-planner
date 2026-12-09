@@ -59,9 +59,20 @@ export function createApp(options: CreateAppOptions = {}) {
   const allowedOrigins = parseAllowedOrigins(clientOrigin);
 
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
-  app.use(express.json({ limit: '512kb' }));
+  // Baseline security headers
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    next();
+  });
+
+  app.use(express.json({ limit: '64kb' }));
 
   // Serve built frontend static assets without API CORS restrictions
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -102,6 +113,18 @@ export function createApp(options: CreateAppOptions = {}) {
       res.status(403).json({
         error: 'Cross-origin request blocked by CORS policy.',
         code: 'CORS_FORBIDDEN',
+      });
+      return;
+    }
+
+    if (
+      err instanceof Error &&
+      'type' in err &&
+      (err as { type?: string }).type === 'entity.too.large'
+    ) {
+      res.status(413).json({
+        error: 'Request payload exceeds the 64 KB size limit.',
+        code: 'PAYLOAD_TOO_LARGE',
       });
       return;
     }

@@ -85,44 +85,20 @@ export async function runWorkhorseAgent(
   revision?: WorkhorseRevisionContext,
   signal?: AbortSignal
 ): Promise<WorkhorseOutput> {
-  const baseContext = {
-    eventInput: input,
-    mastermindPlan: mastermind,
-  };
-
   const userPrompt = revision
-    ? `REVISE the event plan based on the Devil's Advocate review and deterministic validation findings.
-Fix ALL errors, budget overruns, schedule conflicts, and missing items.
-
-Original Input & Mastermind Plan:
-${JSON.stringify(baseContext, null, 2)}
-
-Previous Workhorse Plan:
-${JSON.stringify(revision.previousPlan, null, 2)}
-
-Devil's Advocate Issues & Corrections:
-${JSON.stringify(
-  {
-    issues: revision.devilReview.issues,
-    corrections: revision.devilReview.corrections,
-  },
-  null,
-  2
-)}
-
-Deterministic Validation Errors & Warnings:
-${JSON.stringify(
-  {
-    errors: revision.deterministicErrors,
-    warnings: revision.deterministicWarnings,
-  },
-  null,
-  2
-)}`
+    ? `REVISE the event plan to fix ALL listed issues, errors, and corrections while keeping valid parts intact.
+Event Constraints: ${JSON.stringify(input)}
+Previous Plan: ${JSON.stringify(revision.previousPlan)}
+Devil's Advocate Feedback: ${JSON.stringify({
+        issues: revision.devilReview.issues,
+        corrections: revision.devilReview.corrections,
+      })}
+Validation Findings: ${JSON.stringify({
+        errors: revision.deterministicErrors,
+        warnings: revision.deterministicWarnings,
+      })}`
     : `Generate the complete schedule, INR budget allocation (including contingency), and actionable checklist for this event.
-
-Input & Mastermind Plan:
-${JSON.stringify(baseContext, null, 2)}`;
+Input & Mastermind Plan: ${JSON.stringify({ eventInput: input, mastermindPlan: mastermind })}`;
 
   return callLlmJson({
     agentName: revision ? 'Workhorse Agent (Revision)' : 'Workhorse Agent',
