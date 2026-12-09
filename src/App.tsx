@@ -393,7 +393,6 @@ export function App() {
 
             <EventForm
               key={formResetKey}
-              initialValue={input}
               isLoading={isLoading}
               onSubmit={handleGenerate}
             />

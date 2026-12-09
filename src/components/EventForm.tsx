@@ -1,10 +1,23 @@
 import React, { useState } from 'react';
 import { Calendar, IndianRupee, MapPin, Sparkles, Clock, Users } from 'lucide-react';
 import type { PlanningInput } from '../types/plan';
-import { getTodayIso, validateAndBuildPlanningInput } from '../utils/formValidation';
+import {
+  getTodayIso,
+  validateAndBuildPlanningInput,
+  type RawEventFormValues,
+} from '../utils/formValidation';
+
+export const EMPTY_EVENT_FORM_VALUES: RawEventFormValues = {
+  eventType: '',
+  date: '',
+  budget: '',
+  guests: '',
+  location: '',
+  preferredStartTime: '',
+};
 
 interface EventFormProps {
-  initialValue: PlanningInput;
+  initialValue?: RawEventFormValues;
   isLoading: boolean;
   onSubmit: (input: PlanningInput) => void;
 }
@@ -58,17 +71,17 @@ const SAMPLE_PRESETS: Array<{ label: string; data: PlanningInput }> = [
 ];
 
 export const EventForm: React.FC<EventFormProps> = ({
-  initialValue,
+  initialValue = EMPTY_EVENT_FORM_VALUES,
   isLoading,
   onSubmit,
 }) => {
   const [eventType, setEventType] = useState(initialValue.eventType);
   const [date, setDate] = useState(initialValue.date);
-  const [budget, setBudget] = useState(String(initialValue.budget));
-  const [guests, setGuests] = useState(String(initialValue.guests));
-  const [location, setLocation] = useState(initialValue.location || '');
+  const [budget, setBudget] = useState(initialValue.budget);
+  const [guests, setGuests] = useState(initialValue.guests);
+  const [location, setLocation] = useState(initialValue.location);
   const [preferredStartTime, setPreferredStartTime] = useState(
-    initialValue.preferredStartTime || ''
+    initialValue.preferredStartTime
   );
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
@@ -245,6 +258,7 @@ export const EventForm: React.FC<EventFormProps> = ({
                 min={500}
                 max={100000000}
                 step={100}
+                placeholder="e.g., 50000"
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
                 aria-invalid={Boolean(formErrors.budget)}
@@ -274,6 +288,7 @@ export const EventForm: React.FC<EventFormProps> = ({
               min={1}
               max={50000}
               step={1}
+              placeholder="e.g., 100"
               value={guests}
               onChange={(e) => setGuests(e.target.value)}
               aria-invalid={Boolean(formErrors.guests)}
