@@ -20,19 +20,38 @@ const CHART_COLORS = [
   '#94A3B8',
 ];
 
+function formatInr(value: unknown): string {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? value.toLocaleString('en-IN')
+    : '—';
+}
+
+function isFiniteNum(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
 export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
   budget,
   totalBudget,
   validation,
   contingencyNotes,
 }) => {
-  const {
-    allocatedTotal,
-    budgetRemaining,
-    percentageSum,
-    budgetPerGuest,
-    cateringPerGuest,
-  } = validation.metrics;
+  const metrics = validation?.metrics;
+  const allocatedTotal = isFiniteNum(metrics?.allocatedTotal)
+    ? metrics.allocatedTotal
+    : 0;
+  const budgetRemaining = isFiniteNum(metrics?.budgetRemaining)
+    ? metrics.budgetRemaining
+    : totalBudget - allocatedTotal;
+  const percentageSum = isFiniteNum(metrics?.percentageSum)
+    ? metrics.percentageSum
+    : 0;
+  const budgetPerGuest = isFiniteNum(metrics?.budgetPerGuest)
+    ? metrics.budgetPerGuest
+    : null;
+  const cateringPerGuest = isFiniteNum(metrics?.cateringPerGuest)
+    ? metrics.cateringPerGuest
+    : null;
   const isOverBudget = allocatedTotal > totalBudget;
 
   return (
@@ -90,10 +109,10 @@ export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
               Per Guest
             </div>
             <div className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
-              ₹{budgetPerGuest.toLocaleString('en-IN')}
+              {budgetPerGuest !== null ? `₹${formatInr(budgetPerGuest)}` : '—'}
               {cateringPerGuest !== null && (
                 <span className="ml-1 text-[11px] font-normal text-[var(--text-secondary)]">
-                  (Food: ₹{cateringPerGuest.toLocaleString('en-IN')})
+                  (Food: ₹{formatInr(cateringPerGuest)})
                 </span>
               )}
             </div>

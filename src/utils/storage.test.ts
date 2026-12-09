@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { parsePersistedState } from './storage.js';
+import type { PlanningInput } from '../types/plan.js';
+
+const DEFAULT_INPUT: PlanningInput = {
+  eventType: '',
+  date: '2026-12-20',
+  budget: 50000,
+  currency: 'INR',
+  guests: 100,
+};
+
+test('corrupted JSON in localStorage safely falls back without throwing', () => {
+  const state = parsePersistedState('{invalid-json', DEFAULT_INPUT);
+  assert.equal(state.result, null);
+  assert.deepEqual(state.input, DEFAULT_INPUT);
+  assert.deepEqual(state.completedChecklist, []);
+});
+
+test('incomplete stale result object is safely discarded', () => {
+  const stale = JSON.stringify({
+    input: { eventType: 'Workshop', date: '2026-12-20', budget: 50000, currency: 'INR', guests: 100 },
+    result: { plan: { planId: '123' }, validation: {} },
+    completedChecklist: [0, 1],
+  });
+  const state = parsePersistedState(stale, DEFAULT_INPUT);
+  assert.equal(state.input.eventType, 'Workshop');
+  assert.equal(state.result, null);
+  assert.deepEqual(state.completedChecklist, []);
+});
+
+test('valid v1 saved plan without per-guest metrics is migrated cleanly', () => {
+  const v1Saved = JSON.stringify({
+    input: { eventType: 'Workshop', date: '2026-12-20', budget: 50000, currency: 'INR', guests: 100 },
+    result: {
+      plan: {
+        planId: 'abc',
+        eventSummary: 'Workshop',
+        input: { eventType: 'Workshop', date: '2026-12-20', budget: 50000, currency: 'INR', guests: 100 },
+        mastermind: { planId: 'abc', eventSummary: 'Workshop', constraints: { date: '2026-12-20', budget: 50000, guests: 100 }, tasks: [] },
+        workhorse: {
+          schedule: [],
+          budget: [
+            { category: 'Venue', amount: 25000, percentage: 50 },
+            { category: 'Catering', amount: 20000, percentage: 40 },
+            { category: 'Contingency', amount: 5000, percentage: 10 },
+          ],
+          checklist: [],
+          assumptions: [],
+        },
+      },
+      review: {
+        status: 'approved',
+        revisionPerformed: false,
+        initialReview: { status: 'approved', issues: [], corrections: [], risks: [] },
+        finalReview: { status: 'approved', issues: [], corrections: [], risks: [] },
+        warnings: [],
+      },
+      validation: {
+        valid: true,
+        errors: [],
+        warnings: [],
+        metrics: {
+          allocatedTotal: 50000,
+          budgetRemaining: 0,
+          percentageSum: 100,
+          scheduleCount: 0,
+          checklistCount: 0,
+        },
+      },
+      agentTrace: [],
+      durationMs: 1200,
+    },
+    completedChecklist: [0],
+  });
+
+  const state = parsePersistedState(v1Saved, DEFAULT_INPUT);
+  assert.ok(state.result !== null);
+  assert.equal(state.result.validation.metrics.budgetPerGuest, 500);
+  assert.equal(state.result.validation.metrics.cateringPerGuest, 200);
+  assert.equal(state.result.validation.metrics.cateringTotal, 20000);
+  assert.deepEqual(state.completedChecklist, [0]);
+});

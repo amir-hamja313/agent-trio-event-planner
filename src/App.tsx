@@ -17,13 +17,18 @@ import { PlanningProgress } from './components/PlanningProgress';
 import { ScheduleTable } from './components/ScheduleTable';
 import { ValidationAlerts } from './components/ValidationAlerts';
 import { ApiError, fetchHealth, generateEventPlan } from './services/api';
+import {
+  LEGACY_STORAGE_KEY_V1,
+  parsePersistedState,
+  STORAGE_KEY_V2,
+  type PersistedState,
+} from './utils/storage';
 import type {
   HealthResponse,
   OrchestratedPlanResponse,
   PlanningInput,
 } from './types/plan';
 
-const STORAGE_KEY = 'agent-trio-state-v1';
 const THEME_STORAGE_KEY = 'agent-trio-theme';
 
 type Theme = 'dark' | 'light';
@@ -59,28 +64,29 @@ const DEFAULT_INPUT: PlanningInput = {
   preferredStartTime: '',
 };
 
-interface PersistedState {
-  input: PlanningInput;
-  result: OrchestratedPlanResponse | null;
-  completedChecklist: number[];
-}
-
 function loadPersistedState(): PersistedState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return { input: DEFAULT_INPUT, result: null, completedChecklist: [] };
+    const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+    if (rawV2) {
+      return parsePersistedState(rawV2, DEFAULT_INPUT);
     }
-    const parsed = JSON.parse(raw) as Partial<PersistedState>;
+    const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY_V1);
+    if (rawV1) {
+      return parsePersistedState(rawV1, DEFAULT_INPUT);
+    }
     return {
-      input: parsed.input ?? DEFAULT_INPUT,
-      result: parsed.result ?? null,
-      completedChecklist: Array.isArray(parsed.completedChecklist)
-        ? parsed.completedChecklist
-        : [],
+      version: 2,
+      input: DEFAULT_INPUT,
+      result: null,
+      completedChecklist: [],
     };
   } catch {
-    return { input: DEFAULT_INPUT, result: null, completedChecklist: [] };
+    return {
+      version: 2,
+      input: DEFAULT_INPUT,
+      result: null,
+      completedChecklist: [],
+    };
   }
 }
 
@@ -130,11 +136,12 @@ export function App() {
   useEffect(() => {
     try {
       const payload: PersistedState = {
+        version: 2,
         input,
         result,
         completedChecklist,
       };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(payload));
     } catch {
       // Ignore storage quota errors
     }
@@ -175,7 +182,8 @@ export function App() {
     setResult(null);
     setCompletedChecklist([]);
     setError(null);
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEY_V2);
+    localStorage.removeItem(LEGACY_STORAGE_KEY_V1);
   };
 
   return (
