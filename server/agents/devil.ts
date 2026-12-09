@@ -58,12 +58,14 @@ export async function runDevilsAdvocateAgent({
   workhorse,
   validation,
   isPostRevision = false,
+  signal,
 }: {
   input: PlanningInput;
   mastermind: MastermindOutput;
   workhorse: WorkhorseOutput;
   validation: DeterministicValidationResult;
   isPostRevision?: boolean;
+  signal?: AbortSignal;
 }): Promise<DevilsAdvocateOutput> {
   const userPrompt = `${
     isPostRevision
@@ -91,5 +93,6 @@ ${JSON.stringify(validation, null, 2)}`;
     userPrompt,
     schema: DevilsAdvocateOutputSchema,
     temperature: 0.15,
+    signal,
   });
 }

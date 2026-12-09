@@ -1,6 +1,7 @@
 import { runMastermindAgent } from '../agents/mastermind.js';
-import { runWorkhorseAgent } from '../agents/workhorse.js';
+import { runWorkhorseAgent, type WorkhorseRevisionContext } from '../agents/workhorse.js';
 import { runDevilsAdvocateAgent } from '../agents/devil.js';
+import { LlmError } from '../llm/client.js';
 import {
   AgentTraceStep,
   DeterministicValidationResult,
@@ -10,6 +11,77 @@ import {
   WorkhorseOutput,
 } from '../schemas/planSchemas.js';
 import { validatePlanDeterministically } from '../validation/planValidator.js';
+
+export const DEFAULT_PIPELINE_TIMEOUT_MS =
+  Number(process.env.PIPELINE_TIMEOUT_MS) || 75_000;
+
+export interface OrchestratorOptions {
+  timeoutMs?: number;
+  agents?: {
+    mastermind?: (input: PlanningInput, signal?: AbortSignal) => Promise<MastermindOutput>;
+    workhorse?: (
+      input: PlanningInput,
+      mastermind: MastermindOutput,
+      revision?: WorkhorseRevisionContext,
+      signal?: AbortSignal
+    ) => Promise<WorkhorseOutput>;
+    devil?: (params: {
+      input: PlanningInput;
+      mastermind: MastermindOutput;
+      workhorse: WorkhorseOutput;
+      validation: DeterministicValidationResult;
+      isPostRevision?: boolean;
+      signal?: AbortSignal;
+    }) => Promise<DevilsAdvocateOutput>;
+  };
+}
+
+function throwIfPipelineAborted(signal: AbortSignal): void {
+  if (signal.aborted) {
+    throw new LlmError(
+      'Event planning timed out before completion. Please try again.',
+      'TIMEOUT',
+      504
+    );
+  }
+}
+
+function raceWithPipelineTimeout<T>(
+  promise: Promise<T>,
+  signal: AbortSignal
+): Promise<T> {
+  if (signal.aborted) {
+    return Promise.reject(
+      new LlmError(
+        'Event planning timed out before completion. Please try again.',
+        'TIMEOUT',
+        504
+      )
+    );
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      reject(
+        new LlmError(
+          'Event planning timed out before completion. Please try again.',
+          'TIMEOUT',
+          504
+        )
+      );
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (val) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(val);
+      },
+      (err) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(err);
+      }
+    );
+  });
+}
 
 export type FinalReviewStatus =
   | 'approved'
@@ -67,147 +139,191 @@ export interface OrchestratedPlanResponse {
 }
 
 export async function orchestrateEventPlan(
-  input: PlanningInput
+  input: PlanningInput,
+  options: OrchestratorOptions = {}
 ): Promise<OrchestratedPlanResponse> {
   const pipelineStart = Date.now();
+  const timeoutMs = options.timeoutMs ?? DEFAULT_PIPELINE_TIMEOUT_MS;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const { signal } = controller;
+
+  const mastermindFn = options.agents?.mastermind ?? runMastermindAgent;
+  const workhorseFn = options.agents?.workhorse ?? runWorkhorseAgent;
+  const devilFn = options.agents?.devil ?? runDevilsAdvocateAgent;
   const agentTrace: AgentTraceStep[] = [];
 
-  // Step 1: Mastermind creates task plan
-  const mmStart = Date.now();
-  const mastermind = await runMastermindAgent(input);
-  agentTrace.push({
-    agent: 'mastermind',
-    phase: 'Task Decomposition & Strategy',
-    status: 'completed',
-    durationMs: Date.now() - mmStart,
-    summary: `Broken down into ${mastermind.tasks.length} prioritized tasks with owners and dependencies.`,
-  });
-
-  // Step 2: Workhorse generates initial schedule, budget, and checklist
-  const whStart = Date.now();
-  let currentWorkhorse = await runWorkhorseAgent(input, mastermind);
-  agentTrace.push({
-    agent: 'workhorse',
-    phase: 'Initial Plan Generation',
-    status: 'completed',
-    durationMs: Date.now() - whStart,
-    summary: `Generated ${currentWorkhorse.schedule.length} schedule blocks, ${currentWorkhorse.budget.length} budget categories, and ${currentWorkhorse.checklist.length} checklist items.`,
-  });
-
-  // Step 3: Server performs deterministic validation
-  const val1Start = Date.now();
-  let currentValidation = validatePlanDeterministically(input, currentWorkhorse);
-  agentTrace.push({
-    agent: 'validator',
-    phase: 'Deterministic Check (Pass 1)',
-    status: currentValidation.valid ? 'completed' : 'warning',
-    durationMs: Date.now() - val1Start,
-    summary: `${currentValidation.errors.length} error(s), ${currentValidation.warnings.length} warning(s).`,
-  });
-
-  // Step 4: Devil's Advocate reviews the complete plan
-  const da1Start = Date.now();
-  const initialReview = await runDevilsAdvocateAgent({
-    input,
-    mastermind,
-    workhorse: currentWorkhorse,
-    validation: currentValidation,
-    isPostRevision: false,
-  });
-  agentTrace.push({
-    agent: 'devil',
-    phase: 'Critical Audit (Pass 1)',
-    status:
-      initialReview.status === 'approved' && currentValidation.valid
-        ? 'completed'
-        : 'warning',
-    durationMs: Date.now() - da1Start,
-    summary: `Verdict: ${initialReview.status} (${initialReview.issues.length} issue(s), ${initialReview.corrections.length} correction(s)).`,
-  });
-
-  let finalReview = initialReview;
-  let revisionPerformed = false;
-
-  // Step 5: One correction cycle if Devil's Advocate or deterministic validation found issues
-  const needsRevision =
-    initialReview.status === 'needs_correction' || !currentValidation.valid;
-
-  if (needsRevision) {
-    revisionPerformed = true;
-
-    const whRevStart = Date.now();
-    currentWorkhorse = await runWorkhorseAgent(input, mastermind, {
-      previousPlan: currentWorkhorse,
-      devilReview: initialReview,
-      deterministicErrors: currentValidation.errors,
-      deterministicWarnings: currentValidation.warnings,
+  try {
+    // Step 1: Mastermind creates task plan
+    throwIfPipelineAborted(signal);
+    const mmStart = Date.now();
+    const mastermind = await raceWithPipelineTimeout(
+      mastermindFn(input, signal),
+      signal
+    );
+    agentTrace.push({
+      agent: 'mastermind',
+      phase: 'Task Decomposition & Strategy',
+      status: 'completed',
+      durationMs: Date.now() - mmStart,
+      summary: `Broken down into ${mastermind.tasks.length} prioritized tasks with owners and dependencies.`,
     });
+
+    // Step 2: Workhorse generates initial schedule, budget, and checklist
+    throwIfPipelineAborted(signal);
+    const whStart = Date.now();
+    let currentWorkhorse = await raceWithPipelineTimeout(
+      workhorseFn(input, mastermind, undefined, signal),
+      signal
+    );
     agentTrace.push({
       agent: 'workhorse',
-      phase: 'Revision Cycle',
+      phase: 'Initial Plan Generation',
       status: 'completed',
-      durationMs: Date.now() - whRevStart,
-      summary: `Revised plan to address ${initialReview.corrections.length} correction(s) and ${currentValidation.errors.length} validation error(s).`,
+      durationMs: Date.now() - whStart,
+      summary: `Generated ${currentWorkhorse.schedule.length} schedule blocks, ${currentWorkhorse.budget.length} budget categories, and ${currentWorkhorse.checklist.length} checklist items.`,
     });
 
-    const val2Start = Date.now();
-    currentValidation = validatePlanDeterministically(input, currentWorkhorse);
+    // Step 3: Server performs deterministic validation
+    throwIfPipelineAborted(signal);
+    const val1Start = Date.now();
+    let currentValidation = validatePlanDeterministically(input, currentWorkhorse);
     agentTrace.push({
       agent: 'validator',
-      phase: 'Deterministic Check (Post-Revision)',
-      status: currentValidation.valid ? 'completed' : 'failed',
-      durationMs: Date.now() - val2Start,
+      phase: 'Deterministic Check (Pass 1)',
+      status: currentValidation.valid ? 'completed' : 'warning',
+      durationMs: Date.now() - val1Start,
       summary: `${currentValidation.errors.length} error(s), ${currentValidation.warnings.length} warning(s).`,
     });
 
-    const da2Start = Date.now();
-    finalReview = await runDevilsAdvocateAgent({
-      input,
-      mastermind,
-      workhorse: currentWorkhorse,
-      validation: currentValidation,
-      isPostRevision: true,
-    });
+    // Step 4: Devil's Advocate reviews the complete plan
+    throwIfPipelineAborted(signal);
+    const da1Start = Date.now();
+    const initialReview = await raceWithPipelineTimeout(
+      devilFn({
+        input,
+        mastermind,
+        workhorse: currentWorkhorse,
+        validation: currentValidation,
+        isPostRevision: false,
+        signal,
+      }),
+      signal
+    );
     agentTrace.push({
       agent: 'devil',
-      phase: 'Final Audit (Post-Revision)',
+      phase: 'Critical Audit (Pass 1)',
       status:
-        finalReview.status === 'approved' && currentValidation.valid
+        initialReview.status === 'approved' && currentValidation.valid
           ? 'completed'
           : 'warning',
-      durationMs: Date.now() - da2Start,
-      summary: `Final verdict: ${finalReview.status} (${finalReview.issues.length} remaining issue(s)).`,
+      durationMs: Date.now() - da1Start,
+      summary: `Verdict: ${initialReview.status} (${initialReview.issues.length} issue(s), ${initialReview.corrections.length} correction(s)).`,
     });
+
+    let finalReview = initialReview;
+    let revisionPerformed = false;
+
+    // Step 5: One correction cycle if Devil's Advocate or deterministic validation found issues
+    const needsRevision =
+      initialReview.status === 'needs_correction' || !currentValidation.valid;
+
+    if (needsRevision) {
+      throwIfPipelineAborted(signal);
+      revisionPerformed = true;
+
+      const whRevStart = Date.now();
+      currentWorkhorse = await raceWithPipelineTimeout(
+        workhorseFn(
+          input,
+          mastermind,
+          {
+            previousPlan: currentWorkhorse,
+            devilReview: initialReview,
+            deterministicErrors: currentValidation.errors,
+            deterministicWarnings: currentValidation.warnings,
+          },
+          signal
+        ),
+        signal
+      );
+      agentTrace.push({
+        agent: 'workhorse',
+        phase: 'Revision Cycle',
+        status: 'completed',
+        durationMs: Date.now() - whRevStart,
+        summary: `Revised plan to address ${initialReview.corrections.length} correction(s) and ${currentValidation.errors.length} validation error(s).`,
+      });
+
+      throwIfPipelineAborted(signal);
+      const val2Start = Date.now();
+      currentValidation = validatePlanDeterministically(input, currentWorkhorse);
+      agentTrace.push({
+        agent: 'validator',
+        phase: 'Deterministic Check (Post-Revision)',
+        status: currentValidation.valid ? 'completed' : 'failed',
+        durationMs: Date.now() - val2Start,
+        summary: `${currentValidation.errors.length} error(s), ${currentValidation.warnings.length} warning(s).`,
+      });
+
+      throwIfPipelineAborted(signal);
+      const da2Start = Date.now();
+      finalReview = await raceWithPipelineTimeout(
+        devilFn({
+          input,
+          mastermind,
+          workhorse: currentWorkhorse,
+          validation: currentValidation,
+          isPostRevision: true,
+          signal,
+        }),
+        signal
+      );
+      agentTrace.push({
+        agent: 'devil',
+        phase: 'Final Audit (Post-Revision)',
+        status:
+          finalReview.status === 'approved' && currentValidation.valid
+            ? 'completed'
+            : 'warning',
+        durationMs: Date.now() - da2Start,
+        summary: `Final verdict: ${finalReview.status} (${finalReview.issues.length} remaining issue(s)).`,
+      });
+    }
+
+    throwIfPipelineAborted(signal);
+
+    // Never mark an invalid or rejected plan as approved
+    const status = determineFinalReviewStatus(currentValidation, finalReview);
+
+    const warnings: string[] = [
+      ...currentValidation.errors.map((e) => `[Validation Error] ${e.message}`),
+      ...currentValidation.warnings.map((w) => `[Validation Warning] ${w.message}`),
+      ...finalReview.issues.map(
+        (i) => `[${i.severity.toUpperCase()} ${i.type}] ${i.message}`
+      ),
+    ];
+
+    return {
+      plan: {
+        planId: mastermind.planId,
+        eventSummary: mastermind.eventSummary,
+        input,
+        mastermind,
+        workhorse: currentWorkhorse,
+      },
+      review: {
+        status,
+        revisionPerformed,
+        initialReview,
+        finalReview,
+        warnings,
+      },
+      validation: currentValidation,
+      agentTrace,
+      durationMs: Date.now() - pipelineStart,
+    };
+  } finally {
+    clearTimeout(timer);
   }
-
-  // Never mark an invalid or rejected plan as approved
-  const status = determineFinalReviewStatus(currentValidation, finalReview);
-
-  const warnings: string[] = [
-    ...currentValidation.errors.map((e) => `[Validation Error] ${e.message}`),
-    ...currentValidation.warnings.map((w) => `[Validation Warning] ${w.message}`),
-    ...finalReview.issues.map(
-      (i) => `[${i.severity.toUpperCase()} ${i.type}] ${i.message}`
-    ),
-  ];
-
-  return {
-    plan: {
-      planId: mastermind.planId,
-      eventSummary: mastermind.eventSummary,
-      input,
-      mastermind,
-      workhorse: currentWorkhorse,
-    },
-    review: {
-      status,
-      revisionPerformed,
-      initialReview,
-      finalReview,
-      warnings,
-    },
-    validation: currentValidation,
-    agentTrace,
-    durationMs: Date.now() - pipelineStart,
-  };
 }

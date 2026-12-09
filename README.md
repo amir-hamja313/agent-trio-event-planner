@@ -53,13 +53,43 @@ Express API Server (server/index.ts)
    npm run dev
    ```
    - Frontend: `http://localhost:5173`
-   - Backend API: `http://localhost:3000`
+   - Backend API: `http://localhost:8080` (or `PORT` from `.env`)
 
 4. **Build and run in production:**
    ```bash
    npm run build
-   npm start
+   NODE_ENV=production CLIENT_ORIGIN=https://your-service.run.app npm start
    ```
+
+## Google Cloud Run Deployment
+
+### Required Environment Variables
+
+- `GEMINI_API_KEY` — Required server-side Gemini API key (never exposed to browser).
+- `GEMINI_MODEL` — Optional model override (default: `gemini-3.5-flash-lite`).
+- `CLIENT_ORIGIN` — **Required** when `NODE_ENV=production` (e.g. `https://your-service.run.app`). Server aborts startup if missing in production.
+- `PORT` — Automatically injected by Cloud Run (default: `8080`).
+- `PIPELINE_TIMEOUT_MS` — Optional overall orchestration timeout in ms (default: `75000`).
+
+### Deploy Command
+
+```bash
+gcloud run deploy agent-trio-event-planner \
+  --source . \
+  --region us-central1 \
+  --allow-unauthenticated \
+  --set-env-vars "NODE_ENV=production,GEMINI_MODEL=gemini-3.5-flash-lite,CLIENT_ORIGIN=https://YOUR_CLOUD_RUN_URL" \
+  --set-secrets "GEMINI_API_KEY=gemini-api-key:latest"
+```
+
+### Smoke-Test Procedure
+
+1. Verify health check:
+   ```bash
+   curl https://YOUR_CLOUD_RUN_URL/api/health
+   ```
+   Expect HTTP `200` with `{"status":"ok","service":"agent-trio",...}`.
+2. Open `/planner` in your browser, generate a small test event, and confirm Mastermind, Workhorse, Devil's Advocate, and deterministic validation complete cleanly.
 
 ## API Endpoints
 

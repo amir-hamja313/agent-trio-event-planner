@@ -115,3 +115,55 @@ test('non-blocking medium/low issues or warnings result in approved_with_warning
     'approved_with_warnings'
   );
 });
+
+import { orchestrateEventPlan } from './planOrchestrator.js';
+import { LlmError } from '../llm/client.js';
+
+test('orchestrateEventPlan aborts and returns TIMEOUT when overall deadline is exceeded', async () => {
+  let workhorseCalled = false;
+  await assert.rejects(
+    () =>
+      orchestrateEventPlan(
+        {
+          eventType: 'Workshop',
+          date: '2026-12-30',
+          budget: 50000,
+          currency: 'INR',
+          guests: 50,
+        },
+        {
+          timeoutMs: 30,
+          agents: {
+            mastermind: () =>
+              new Promise((resolve) =>
+                setTimeout(
+                  () =>
+                    resolve({
+                      planId: 'p1',
+                      eventSummary: 'Workshop',
+                      constraints: { date: '2026-12-30', budget: 50000, guests: 50 },
+                      tasks: [
+                        { id: 't1', description: 'Schedule', owner: 'Org', priority: 'high', dependencies: [] },
+                        { id: 't2', description: 'Budget', owner: 'Fin', priority: 'high', dependencies: [] },
+                        { id: 't3', description: 'Checklist', owner: 'Vol', priority: 'medium', dependencies: [] },
+                      ],
+                    }),
+                  150
+                )
+              ),
+            workhorse: async () => {
+              workhorseCalled = true;
+              throw new Error('Should not be reached');
+            },
+          },
+        }
+      ),
+    (err: unknown) => {
+      assert.ok(err instanceof LlmError);
+      assert.equal(err.code, 'TIMEOUT');
+      assert.equal(err.statusCode, 504);
+      assert.equal(workhorseCalled, false);
+      return true;
+    }
+  );
+});

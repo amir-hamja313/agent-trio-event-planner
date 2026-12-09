@@ -43,7 +43,8 @@ Output JSON schema:
 }`;
 
 export async function runMastermindAgent(
-  input: PlanningInput
+  input: PlanningInput,
+  signal?: AbortSignal
 ): Promise<MastermindOutput> {
   const planId = crypto.randomUUID();
 
@@ -59,6 +60,7 @@ ${JSON.stringify(input, null, 2)}`;
     userPrompt,
     schema: MastermindOutputSchema,
     temperature: 0.2,
+    signal,
   });
 
   return {

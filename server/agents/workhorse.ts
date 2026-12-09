@@ -82,7 +82,8 @@ export interface WorkhorseRevisionContext {
 export async function runWorkhorseAgent(
   input: PlanningInput,
   mastermind: MastermindOutput,
-  revision?: WorkhorseRevisionContext
+  revision?: WorkhorseRevisionContext,
+  signal?: AbortSignal
 ): Promise<WorkhorseOutput> {
   const baseContext = {
     eventInput: input,
@@ -129,5 +130,6 @@ ${JSON.stringify(baseContext, null, 2)}`;
     userPrompt,
     schema: WorkhorseOutputSchema,
     temperature: 0.2,
+    signal,
   });
 }
