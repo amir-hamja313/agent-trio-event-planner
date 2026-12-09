@@ -86,6 +86,7 @@ export const EventForm: React.FC<EventFormProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     const { errors, payload } = validateAndBuildPlanningInput(
       {
         eventType,

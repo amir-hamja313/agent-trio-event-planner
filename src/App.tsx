@@ -109,6 +109,7 @@ export function App() {
     initial.completedChecklist
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [formResetKey, setFormResetKey] = useState(0);
   const [error, setError] = useState<{
     message: string;
     details?: Array<{ field: string; message: string }>;
@@ -125,6 +126,9 @@ export function App() {
   }, []);
 
   const navigate = (path: string) => {
+    if (path === '/planner') {
+      setError(null);
+    }
     if (window.location.pathname !== path) {
       window.history.pushState(null, '', path);
       setRoute(parseRoute(path));
@@ -165,11 +169,12 @@ export function App() {
 
     try {
       const data = await generateEventPlan(submittedInput);
-      setResult(data);
-      setCompletedChecklist([]);
-
       const record = createSavedEventRecord(data, []);
       setSavedEvents((prev) => upsertSavedEvent(prev, record));
+      setResult(data);
+      setCompletedChecklist([]);
+      setInput(DEFAULT_INPUT);
+      setFormResetKey((k) => k + 1);
     } catch (err) {
       if (err instanceof ApiError) {
         setError({ message: err.message, details: err.details });
@@ -338,6 +343,7 @@ export function App() {
             </div>
 
             <EventForm
+              key={formResetKey}
               initialValue={input}
               isLoading={isLoading}
               onSubmit={handleGenerate}
