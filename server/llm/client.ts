@@ -35,8 +35,8 @@ export interface LlmConfig {
 
 export function getLlmConfig(): LlmConfig {
   const apiKey = (
-    process.env.LLM_API_KEY ||
     process.env.GEMINI_API_KEY ||
+    process.env.LLM_API_KEY ||
     ''
   ).trim();
   const baseUrl = (
@@ -45,7 +45,11 @@ export function getLlmConfig(): LlmConfig {
   )
     .trim()
     .replace(/\/+$/, '');
-  const model = (process.env.LLM_MODEL || 'gemini-3.5-flash-lite').trim();
+  const model = (
+    process.env.GEMINI_MODEL ||
+    process.env.LLM_MODEL ||
+    'gemini-3.5-flash-lite'
+  ).trim();
   const timeoutMs = Number(process.env.LLM_TIMEOUT_MS) || 45000;
 
   return { baseUrl, apiKey, model, timeoutMs };

@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { planRouter } from './routes/planRoutes.js';
 
 const app = express();
-const port = Number(process.env.PORT) || 3000;
+app.set('trust proxy', 1);
+const port = Number(process.env.PORT) || 8080;
 
 const allowedOrigins = (process.env.CLIENT_ORIGIN || '')
   .split(',')
@@ -42,6 +43,6 @@ if (fs.existsSync(distDir)) {
   });
 }
 
-app.listen(port, () => {
-  console.log(`[The Agent Trio] API server listening on http://localhost:${port}`);
+app.listen(port, '0.0.0.0', () => {
+  console.log(`[The Agent Trio] API server listening on http://0.0.0.0:${port}`);
 });
