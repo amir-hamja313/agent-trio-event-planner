@@ -26,7 +26,13 @@ export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
   validation,
   contingencyNotes,
 }) => {
-  const { allocatedTotal, budgetRemaining, percentageSum } = validation.metrics;
+  const {
+    allocatedTotal,
+    budgetRemaining,
+    percentageSum,
+    budgetPerGuest,
+    cateringPerGuest,
+  } = validation.metrics;
   const isOverBudget = allocatedTotal > totalBudget;
 
   return (
@@ -77,6 +83,19 @@ export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
               className="font-mono-num text-sm font-bold"
             >
               ₹{Math.abs(budgetRemaining).toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-right">
+            <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+              Per Guest
+            </div>
+            <div className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
+              ₹{budgetPerGuest.toLocaleString('en-IN')}
+              {cateringPerGuest !== null && (
+                <span className="ml-1 text-[11px] font-normal text-[var(--text-secondary)]">
+                  (Food: ₹{cateringPerGuest.toLocaleString('en-IN')})
+                </span>
+              )}
             </div>
           </div>
         </div>

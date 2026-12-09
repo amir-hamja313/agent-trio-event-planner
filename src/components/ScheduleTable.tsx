@@ -4,9 +4,24 @@ import type { ScheduleItem } from '../types/plan';
 
 interface ScheduleTableProps {
   schedule: ScheduleItem[];
+  eventDate?: string;
 }
 
-export const ScheduleTable: React.FC<ScheduleTableProps> = ({ schedule }) => {
+function formatDayBadge(offset: number, eventDate?: string): string {
+  if (offset <= 0) return '';
+  if (eventDate) {
+    const [y, m, d] = eventDate.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + offset));
+    const iso = dt.toISOString().slice(0, 10);
+    return offset === 1 ? `Next Day (${iso})` : `Day ${offset + 1} (${iso})`;
+  }
+  return offset === 1 ? 'Next Day' : `Day ${offset + 1}`;
+}
+
+export const ScheduleTable: React.FC<ScheduleTableProps> = ({
+  schedule,
+  eventDate,
+}) => {
   return (
     <section
       aria-labelledby="schedule-heading"
@@ -56,18 +71,35 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({ schedule }) => {
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border-subtle)]">
-            {schedule.map((item, idx) => (
+            {schedule.map((item, idx) => {
+              const startOffset = item.startDayOffset ?? 0;
+              const endOffset = item.endDayOffset ?? startOffset;
+              const dayLabel =
+                endOffset > 0
+                  ? formatDayBadge(endOffset, eventDate)
+                  : startOffset > 0
+                    ? formatDayBadge(startOffset, eventDate)
+                    : '';
+              return (
               <tr
-                key={`${item.start}-${idx}`}
+                key={`${item.start}-${startOffset}-${idx}`}
                 className="transition-colors hover:bg-[var(--bg-elevated)]"
               >
                 <td
                   data-label="Time"
                   className="font-mono-num whitespace-nowrap px-4 py-3 font-medium text-[var(--text-primary)]"
                 >
-                  {item.start} – {item.end}
+                  <div>
+                    {startOffset > 0 ? `Day ${startOffset + 1} ` : ''}
+                    {item.start} – {item.end}
+                  </div>
+                  {dayLabel && (
+                    <span className="mt-1 inline-block rounded-md border border-[var(--warning-border)] bg-[var(--warning-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--warning)]">
+                      {dayLabel}
+                    </span>
+                  )}
                   {item.parallel && (
-                    <span className="ml-2 inline-flex items-center gap-1 rounded-md border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
+                    <span className="ml-1.5 inline-flex items-center gap-1 rounded-md border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
                       <Layers className="h-3 w-3" aria-hidden="true" />
                       Parallel
                     </span>
@@ -77,7 +109,12 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({ schedule }) => {
                   data-label="Activity"
                   className="px-4 py-3 font-medium text-[var(--text-primary)]"
                 >
-                  {item.activity}
+                  <div>{item.activity}</div>
+                  {item.resource && (
+                    <div className="mt-1 text-[11px] font-normal text-[var(--text-secondary)]">
+                      Resource: {item.resource}
+                    </div>
+                  )}
                 </td>
                 <td data-label="Owner" className="px-4 py-3 text-[var(--text-secondary)]">
                   <span className="inline-block rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]">
@@ -88,7 +125,8 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({ schedule }) => {
                   {item.notes || '—'}
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

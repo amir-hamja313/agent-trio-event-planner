@@ -16,6 +16,36 @@ export type FinalReviewStatus =
   | 'approved_with_warnings'
   | 'needs_attention';
 
+export function determineFinalReviewStatus(
+  validation: DeterministicValidationResult,
+  finalReview: DevilsAdvocateOutput
+): FinalReviewStatus {
+  const hasHighSeverityIssue = finalReview.issues.some(
+    (issue) => issue.severity === 'high'
+  );
+
+  // Deterministic errors, needs_correction, or any unresolved high-severity issue block approval
+  if (
+    !validation.valid ||
+    finalReview.status === 'needs_correction' ||
+    hasHighSeverityIssue
+  ) {
+    return 'needs_attention';
+  }
+
+  // Only approved when both deterministic checks and Devil's Advocate pass cleanly
+  if (
+    finalReview.status === 'approved' &&
+    validation.warnings.length === 0 &&
+    finalReview.issues.length === 0
+  ) {
+    return 'approved';
+  }
+
+  // Non-blocking medium/low issues or deterministic warnings
+  return 'approved_with_warnings';
+}
+
 export interface OrchestratedPlanResponse {
   plan: {
     planId: string;
@@ -150,19 +180,8 @@ export async function orchestrateEventPlan(
     });
   }
 
-  // Never mark an invalid plan as approved
-  let status: FinalReviewStatus;
-  if (!currentValidation.valid) {
-    status = 'needs_attention';
-  } else if (
-    finalReview.status === 'approved' &&
-    currentValidation.warnings.length === 0 &&
-    finalReview.issues.length === 0
-  ) {
-    status = 'approved';
-  } else {
-    status = 'approved_with_warnings';
-  }
+  // Never mark an invalid or rejected plan as approved
+  const status = determineFinalReviewStatus(currentValidation, finalReview);
 
   const warnings: string[] = [
     ...currentValidation.errors.map((e) => `[Validation Error] ${e.message}`),

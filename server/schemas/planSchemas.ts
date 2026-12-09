@@ -89,8 +89,11 @@ export type MastermindOutput = z.infer<typeof MastermindOutputSchema>;
 export const ScheduleItemSchema = z.object({
   start: z.string().regex(timeRegex, 'Start time must be HH:MM'),
   end: z.string().regex(timeRegex, 'End time must be HH:MM'),
+  startDayOffset: z.number().int().min(0).max(7).optional(),
+  endDayOffset: z.number().int().min(0).max(7).optional(),
   activity: z.string().min(1),
   owner: z.string().min(1),
+  resource: z.string().trim().min(1).optional(),
   parallel: z.boolean().optional().default(false),
   notes: z.string().optional(),
 });
@@ -156,6 +159,10 @@ export interface DeterministicValidationResult {
     allocatedTotal: number;
     budgetRemaining: number;
     percentageSum: number;
+    budgetPerGuest: number;
+    cateringTotal: number;
+    cateringPerGuest: number | null;
+    explicitReserveTotal: number;
     scheduleCount: number;
     checklistCount: number;
   };

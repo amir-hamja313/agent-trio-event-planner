@@ -32,8 +32,11 @@ export interface MastermindOutput {
 export interface ScheduleItem {
   start: string;
   end: string;
+  startDayOffset?: number;
+  endDayOffset?: number;
   activity: string;
   owner: string;
+  resource?: string;
   parallel?: boolean;
   notes?: string;
 }
@@ -95,6 +98,10 @@ export interface DeterministicValidationResult {
     allocatedTotal: number;
     budgetRemaining: number;
     percentageSum: number;
+    budgetPerGuest: number;
+    cateringTotal: number;
+    cateringPerGuest: number | null;
+    explicitReserveTotal: number;
     scheduleCount: number;
     checklistCount: number;
   };

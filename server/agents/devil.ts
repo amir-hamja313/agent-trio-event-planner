@@ -15,7 +15,7 @@ Check specifically for:
 1. Schedule conflicts, overlapping slots, unrealistic transition times, missing setup/breaks/cleanup, or alignment with preferredStartTime.
 2. Missing critical tasks in the checklist for the given eventType and guest count.
 3. Unrealistic time allocations (e.g., 10 minutes to serve lunch to 200 guests).
-4. Budget overruns, missing contingency, or allocation inconsistencies (e.g., ₹0 for catering on a full-day 100-guest workshop, or one category disproportionately inflated).
+4. Budget overruns, missing contingency, unallocated funds without explicit Reserve, or per-guest infeasibility (check total budget per guest and catering per guest—do NOT mark an event feasible merely because category totals add up to 100%).
 5. Operational, safety, weather, venue, or crowd risks based on eventType, location, date, and guest count.
 
 Rules:

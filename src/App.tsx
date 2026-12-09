@@ -363,7 +363,10 @@ export function App() {
               validation={result.validation}
             />
 
-            <ScheduleTable schedule={result.plan.workhorse.schedule} />
+            <ScheduleTable
+              schedule={result.plan.workhorse.schedule}
+              eventDate={result.plan.input.date}
+            />
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <BudgetBreakdown

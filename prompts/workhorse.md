@@ -12,13 +12,14 @@ Rules:
 1. Return ONLY valid JSON matching the exact schema below. Do not include markdown or commentary.
 2. SCHEDULE RULES:
    - Use 24-hour "HH:MM" format for all start and end times.
-   - Ensure strict chronological order and start < end for every entry.
-   - Do NOT create overlapping time slots unless "parallel": true is explicitly set for genuine simultaneous tracks.
+   - Include "startDayOffset" (0 for event date, 1 for next calendar day) and "endDayOffset" (same or 1 if crossing midnight).
+   - Ensure strict chronological order and normalized start < end for every entry.
+   - Do NOT create overlapping time slots unless "parallel": true is explicitly set for genuine simultaneous tracks with independent "resource" and "owner" values.
    - Include practical operational blocks: setup/vendor arrival, registration/welcome, core program, breaks/meals, and wrap-up/cleanup.
    - Honor preferredStartTime if provided.
 3. BUDGET RULES:
    - All amounts are in INR (non-negative numbers).
-   - The sum of all budget category amounts MUST NOT exceed the total budget, and should equal the total budget (or leave a small unallocated buffer).
+   - The sum of all budget category amounts MUST NOT exceed the total budget, and should equal 100% of the total budget (represent any unallocated buffer explicitly as "Reserve/Unallocated" or "Contingency").
    - Include a dedicated "Contingency" category (typically 5%–15% of total budget).
    - Percentages must be accurate ((amount / totalBudget) * 100, rounded to 1 decimal) and sum to ~100%.
 4. CHECKLIST RULES:
@@ -32,8 +33,11 @@ Output JSON schema:
     {
       "start": "HH:MM",
       "end": "HH:MM",
+      "startDayOffset": 0,
+      "endDayOffset": 0,
       "activity": "string",
       "owner": "string",
+      "resource": "string (optional constrained venue/equipment)",
       "parallel": false,
       "notes": "string (optional)"
     }
