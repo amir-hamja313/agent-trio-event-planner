@@ -6,10 +6,9 @@ const clientOrigin = process.env.CLIENT_ORIGIN || '';
 const allowedOrigins = parseAllowedOrigins(clientOrigin);
 
 if (nodeEnv === 'production' && allowedOrigins.length === 0) {
-  console.error(
-    '[The Agent Trio] Startup aborted: CLIENT_ORIGIN must be set in production (e.g., https://your-service.run.app).'
+  console.warn(
+    '[The Agent Trio] WARNING: CLIENT_ORIGIN is not set in production. Cross-origin requests will be rejected; same-origin requests remain allowed.'
   );
-  process.exit(1);
 }
 
 const port = Number(process.env.PORT) || 8080;
