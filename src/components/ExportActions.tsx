@@ -5,6 +5,7 @@ import type { OrchestratedPlanResponse } from '../types/plan';
 interface ExportActionsProps {
   result: OrchestratedPlanResponse;
   onReset: () => void;
+  resetLabel?: string;
 }
 
 function buildMarkdownReport(result: OrchestratedPlanResponse): string {
@@ -63,6 +64,7 @@ function triggerDownload(filename: string, content: string, mimeType: string) {
 export const ExportActions: React.FC<ExportActionsProps> = ({
   result,
   onReset,
+  resetLabel = 'Clear Saved Plan',
 }) => {
   const slug = result.plan.input.eventType
     .toLowerCase()
@@ -122,7 +124,7 @@ export const ExportActions: React.FC<ExportActionsProps> = ({
           className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--danger)] transition hover:opacity-85"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          Clear Saved Plan
+          {resetLabel}
         </button>
       </div>
     </div>

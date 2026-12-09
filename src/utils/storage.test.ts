@@ -82,3 +82,68 @@ test('valid v1 saved plan without per-guest metrics is migrated cleanly', () => 
   assert.equal(state.result.validation.metrics.cateringTotal, 20000);
   assert.deepEqual(state.completedChecklist, [0]);
 });
+
+import { createSavedEventRecord, parseSavedEvents } from './storage.js';
+import type { OrchestratedPlanResponse } from '../types/plan.js';
+
+function makePlanResponse(id: string, eventType: string): OrchestratedPlanResponse {
+  return {
+    plan: {
+      planId: id,
+      eventSummary: `${eventType} summary`,
+      input: { eventType, date: '2026-12-20', budget: 50000, currency: 'INR', guests: 100 },
+      mastermind: {
+        planId: id,
+        eventSummary: `${eventType} summary`,
+        constraints: { date: '2026-12-20', budget: 50000, guests: 100 },
+        tasks: [],
+      },
+      workhorse: {
+        schedule: [],
+        budget: [{ category: 'Venue', amount: 50000, percentage: 100 }],
+        checklist: [],
+        assumptions: [],
+      },
+    },
+    review: {
+      status: 'approved',
+      revisionPerformed: false,
+      initialReview: { status: 'approved', issues: [], corrections: [], risks: [] },
+      finalReview: { status: 'approved', issues: [], corrections: [], risks: [] },
+      warnings: [],
+    },
+    validation: {
+      valid: true,
+      errors: [],
+      warnings: [],
+      metrics: {
+        allocatedTotal: 50000,
+        budgetRemaining: 0,
+        percentageSum: 100,
+        budgetPerGuest: 500,
+        cateringTotal: 0,
+        cateringPerGuest: null,
+        explicitReserveTotal: 0,
+        scheduleCount: 0,
+        checklistCount: 0,
+      },
+    },
+    agentTrace: [],
+    durationMs: 500,
+  };
+}
+
+test('parseSavedEvents sorts newest first and ignores malformed entries', () => {
+  const older = createSavedEventRecord(makePlanResponse('ev-1', 'Older Event'), [], '2026-12-01T10:00:00.000Z');
+  const newer = createSavedEventRecord(makePlanResponse('ev-2', 'Newer Event'), [], '2026-12-05T10:00:00.000Z');
+  const raw = JSON.stringify([older, { invalid: true }, newer]);
+
+  const parsed = parseSavedEvents(raw);
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].id, 'ev-2');
+  assert.equal(parsed[1].id, 'ev-1');
+});
+
+test('parseSavedEvents handles malformed JSON safely', () => {
+  assert.deepEqual(parseSavedEvents('not-json'), []);
+});

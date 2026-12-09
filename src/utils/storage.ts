@@ -1,12 +1,30 @@
-import type { OrchestratedPlanResponse, PlanningInput } from '../types/plan';
+import type {
+  FinalReviewStatus,
+  OrchestratedPlanResponse,
+  PlanningInput,
+} from '../types/plan';
 
 export const STORAGE_KEY_V2 = 'agent-trio-state-v2';
 export const LEGACY_STORAGE_KEY_V1 = 'agent-trio-state-v1';
+export const EVENTS_STORAGE_KEY = 'agent-trio:events';
 
 export interface PersistedState {
   version: 2;
   input: PlanningInput;
   result: OrchestratedPlanResponse | null;
+  completedChecklist: number[];
+}
+
+export interface SavedEventRecord {
+  id: string;
+  title: string;
+  eventType: string;
+  eventDate: string;
+  budget: number;
+  guests: number;
+  createdAt: string;
+  approvalStatus: FinalReviewStatus;
+  data: OrchestratedPlanResponse;
   completedChecklist: number[];
 }
 
@@ -69,7 +87,6 @@ export function migrateOrValidatePlanResult(
     return null;
   }
 
-  // Migrate v1 plans that lack newer per-guest & reserve metrics by computing them deterministically
   const budgetItems = plan.workhorse.budget as Array<{
     category?: unknown;
     amount?: unknown;
@@ -158,4 +175,153 @@ export function parsePersistedState(
   } catch {
     return { version: 2, input: defaultInput, result: null, completedChecklist: [] };
   }
+}
+
+export function createSavedEventRecord(
+  response: OrchestratedPlanResponse,
+  completedChecklist: number[] = [],
+  createdAt: string = new Date().toISOString()
+): SavedEventRecord {
+  return {
+    id: response.plan.planId,
+    title: response.plan.input.eventType,
+    eventType: response.plan.input.eventType,
+    eventDate: response.plan.input.date,
+    budget: response.plan.input.budget,
+    guests: response.plan.input.guests,
+    createdAt,
+    approvalStatus: response.review.status,
+    data: response,
+    completedChecklist,
+  };
+}
+
+export function parseSavedEvents(rawJson: string | null): SavedEventRecord[] {
+  if (!rawJson) return [];
+  try {
+    const parsed = JSON.parse(rawJson);
+    if (!Array.isArray(parsed)) return [];
+
+    const records: SavedEventRecord[] = [];
+    for (const item of parsed) {
+      if (!isPlainObject(item)) continue;
+      const validatedData = migrateOrValidatePlanResult(item.data);
+      if (!validatedData) continue;
+
+      const id =
+        typeof item.id === 'string' && item.id.trim().length > 0
+          ? item.id
+          : validatedData.plan.planId;
+      const title =
+        typeof item.title === 'string' && item.title.trim().length > 0
+          ? item.title
+          : validatedData.plan.input.eventType;
+      const eventType =
+        typeof item.eventType === 'string' && item.eventType.trim().length > 0
+          ? item.eventType
+          : validatedData.plan.input.eventType;
+      const eventDate =
+        typeof item.eventDate === 'string'
+          ? item.eventDate
+          : validatedData.plan.input.date;
+      const budget = isFiniteNumber(item.budget)
+        ? item.budget
+        : validatedData.plan.input.budget;
+      const guests = isFiniteNumber(item.guests)
+        ? item.guests
+        : validatedData.plan.input.guests;
+      const createdAt =
+        typeof item.createdAt === 'string' && !Number.isNaN(Date.parse(item.createdAt))
+          ? item.createdAt
+          : new Date().toISOString();
+      const approvalStatus = validatedData.review.status;
+      const completedChecklist = Array.isArray(item.completedChecklist)
+        ? item.completedChecklist.filter(
+            (n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0
+          )
+        : [];
+
+      records.push({
+        id,
+        title,
+        eventType,
+        eventDate,
+        budget,
+        guests,
+        createdAt,
+        approvalStatus,
+        data: validatedData,
+        completedChecklist,
+      });
+    }
+
+    // Sort newest first
+    records.sort(
+      (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
+    );
+    return records;
+  } catch {
+    return [];
+  }
+}
+
+export function loadAllSavedEvents(): SavedEventRecord[] {
+  try {
+    const rawEvents = localStorage.getItem(EVENTS_STORAGE_KEY);
+    const events = parseSavedEvents(rawEvents);
+    if (events.length > 0) {
+      return events;
+    }
+
+    // One-time migration if a plan was saved in v2 or v1 state before agent-trio:events existed
+    const legacyRaw =
+      localStorage.getItem(STORAGE_KEY_V2) ||
+      localStorage.getItem(LEGACY_STORAGE_KEY_V1);
+    if (legacyRaw) {
+      const parsed = JSON.parse(legacyRaw) as Record<string, unknown>;
+      const migratedResult = migrateOrValidatePlanResult(parsed?.result);
+      if (migratedResult) {
+        const checklist = Array.isArray(parsed?.completedChecklist)
+          ? parsed.completedChecklist.filter(
+              (n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0
+            )
+          : [];
+        const record = createSavedEventRecord(migratedResult, checklist);
+        saveAllEvents([record]);
+        return [record];
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return [];
+}
+
+export function saveAllEvents(events: SavedEventRecord[]): void {
+  try {
+    localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(events));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function upsertSavedEvent(
+  events: SavedEventRecord[],
+  record: SavedEventRecord
+): SavedEventRecord[] {
+  const filtered = events.filter((e) => e.id !== record.id);
+  const next = [record, ...filtered].sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
+  );
+  saveAllEvents(next);
+  return next;
+}
+
+export function deleteSavedEventById(
+  events: SavedEventRecord[],
+  eventId: string
+): SavedEventRecord[] {
+  const next = events.filter((e) => e.id !== eventId);
+  saveAllEvents(next);
+  return next;
 }

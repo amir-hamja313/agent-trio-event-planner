@@ -3,12 +3,12 @@
 :root {
   color-scheme: dark;
   --bg-main: #0B0D12;
-  --bg-card: #131720;
+  --bg-card: #151923;
   --bg-elevated: #191F2B;
-  --border-subtle: #252C3A;
+  --border-subtle: #292D38;
   --border-input: #2F384A;
-  --text-primary: #F1F3F8;
-  --text-secondary: #929BAD;
+  --text-primary: #F5F5F7;
+  --text-secondary: #9299A8;
   --accent: #8B7CFF;
   --accent-soft: rgba(139, 124, 255, 0.14);
   --accent-border: rgba(139, 124, 255, 0.32);
