@@ -83,7 +83,11 @@ test('valid v1 saved plan without per-guest metrics is migrated cleanly', () => 
   assert.deepEqual(state.completedChecklist, [0]);
 });
 
-import { createSavedEventRecord, parseSavedEvents } from './storage.js';
+import {
+  createSavedEventRecord,
+  deleteSavedEventById,
+  parseSavedEvents,
+} from './storage.js';
 import type { OrchestratedPlanResponse } from '../types/plan.js';
 
 function makePlanResponse(id: string, eventType: string): OrchestratedPlanResponse {
@@ -146,4 +150,12 @@ test('parseSavedEvents sorts newest first and ignores malformed entries', () => 
 
 test('parseSavedEvents handles malformed JSON safely', () => {
   assert.deepEqual(parseSavedEvents('not-json'), []);
+});
+
+test('deleteSavedEventById removes only the targeted event and preserves others', () => {
+  const ev1 = createSavedEventRecord(makePlanResponse('ev-1', 'Event One'), [], '2026-12-01T10:00:00.000Z');
+  const ev2 = createSavedEventRecord(makePlanResponse('ev-2', 'Event Two'), [], '2026-12-02T10:00:00.000Z');
+  const remaining = deleteSavedEventById([ev1, ev2], 'ev-1');
+  assert.equal(remaining.length, 1);
+  assert.equal(remaining[0].id, 'ev-2');
 });

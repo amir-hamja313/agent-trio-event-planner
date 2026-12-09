@@ -158,6 +158,7 @@ export function App() {
   }, [input, result, completedChecklist]);
 
   const handleGenerate = async (submittedInput: PlanningInput) => {
+    if (isLoading) return;
     setInput(submittedInput);
     setIsLoading(true);
     setError(null);

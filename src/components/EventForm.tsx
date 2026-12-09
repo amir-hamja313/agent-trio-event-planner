@@ -1,19 +1,12 @@
 import React, { useState } from 'react';
 import { Calendar, IndianRupee, MapPin, Sparkles, Clock, Users } from 'lucide-react';
 import type { PlanningInput } from '../types/plan';
+import { getTodayIso, validateAndBuildPlanningInput } from '../utils/formValidation';
 
 interface EventFormProps {
   initialValue: PlanningInput;
   isLoading: boolean;
   onSubmit: (input: PlanningInput) => void;
-}
-
-function getTodayIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
 }
 
 function addDaysIso(days: number): string {
@@ -93,56 +86,24 @@ export const EventForm: React.FC<EventFormProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const errors: Record<string, string> = {};
-
-    const trimmedType = eventType.trim();
-    if (trimmedType.length < 2 || trimmedType.length > 120) {
-      errors.eventType = 'Enter an event type between 2 and 120 characters.';
-    }
-
-    if (!date || date < today) {
-      errors.date = 'Choose a valid date today or in the future.';
-    }
-
-    const numBudget = Number(budget);
-    if (!Number.isFinite(numBudget) || numBudget < 500 || numBudget > 100_000_000) {
-      errors.budget = 'Budget must be between ₹500 and ₹10,00,00,000.';
-    }
-
-    const numGuests = Number(guests);
-    if (
-      !Number.isInteger(numGuests) ||
-      numGuests < 1 ||
-      numGuests > 50_000
-    ) {
-      errors.guests = 'Guest count must be a whole number between 1 and 50,000.';
-    }
-
-    if (location.trim().length > 150) {
-      errors.location = 'Location must be 150 characters or fewer.';
-    }
-
-    if (
-      preferredStartTime &&
-      !/^([01]\d|2[0-3]):[0-5]\d$/.test(preferredStartTime)
-    ) {
-      errors.preferredStartTime = 'Use 24-hour HH:MM format.';
-    }
+    const { errors, payload } = validateAndBuildPlanningInput(
+      {
+        eventType,
+        date,
+        budget,
+        guests,
+        location,
+        preferredStartTime,
+      },
+      today
+    );
 
     setFormErrors(errors);
-    if (Object.keys(errors).length > 0) {
+    if (!payload) {
       return;
     }
 
-    onSubmit({
-      eventType: trimmedType,
-      date,
-      budget: numBudget,
-      currency: 'INR',
-      guests: numGuests,
-      location: location.trim() || undefined,
-      preferredStartTime: preferredStartTime || undefined,
-    });
+    onSubmit(payload);
   };
 
   return (
@@ -220,7 +181,12 @@ export const EventForm: React.FC<EventFormProps> = ({
               required
               min={today}
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => {
+                setDate(e.target.value);
+                if (formErrors.date) {
+                  setFormErrors((prev) => ({ ...prev, date: '' }));
+                }
+              }}
               aria-invalid={Boolean(formErrors.date)}
               className="field-input"
             />
