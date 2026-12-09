@@ -207,7 +207,7 @@ export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
                 </div>
               </div>
 
-              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white">
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-card)]">
                 <div
                   style={{
                     width: `${Math.min(item.percentage, 100)}%`,

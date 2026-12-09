@@ -134,12 +134,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                 const isConfirming = confirmingId === event.id;
 
                 return (
-                  <li key={event.id} className="mindly-card transition hover:border-[var(--accent-border)]">
+                  <li key={event.id} className="mindly-card group hover:-translate-y-0.5 hover:border-[var(--accent-border)]">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                       <button
                         type="button"
                         onClick={() => onNavigate(`/events/${event.id}`)}
-                        className="min-w-0 flex-1 text-left focus-visible:outline-none"
+                        className="min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-none"
                       >
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="mindly-chip">
@@ -209,7 +209,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                               type="button"
                               onClick={() => onNavigate(`/events/${event.id}`)}
                               aria-label={`Open ${event.title}`}
-                              className="mindly-icon-btn !border-transparent !bg-[#000203] !text-white"
+                              className="mindly-icon-btn !border-white/15 !bg-[#000203] !text-white hover:!border-[var(--accent-border)] hover:!bg-[#438BEF]"
                             >
                               <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                             </button>

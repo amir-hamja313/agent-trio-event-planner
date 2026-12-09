@@ -6,8 +6,10 @@ import {
   CalendarPlus,
   Hammer,
   Home,
+  Moon,
   ShieldCheck,
   Sparkles,
+  Sun,
 } from 'lucide-react';
 import { BudgetBreakdown } from './components/BudgetBreakdown';
 import { Checklist } from './components/Checklist';
@@ -37,10 +39,26 @@ import type {
   PlanningInput,
 } from './types/plan';
 
+const THEME_STORAGE_KEY = 'agent-trio-theme';
+
+type Theme = 'dark' | 'light';
+
 type Route =
   | { page: 'home' }
   | { page: 'planner' }
   | { page: 'event'; eventId: string };
+
+function getInitialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return 'dark';
+}
 
 function parseRoute(pathname: string): Route {
   if (pathname === '/planner') {
@@ -95,6 +113,7 @@ function loadPersistedState(): PersistedState {
 
 export function App() {
   const initial = loadPersistedState();
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [route, setRoute] = useState<Route>(() =>
     parseRoute(window.location.pathname)
   );
@@ -116,6 +135,20 @@ export function App() {
   } | null>(null);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'light') {
+      root.classList.add('light');
+    } else {
+      root.classList.remove('light');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -256,12 +289,12 @@ export function App() {
   return (
     <div className="min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)]">
       {/* Compact Mindly Header */}
-      <header className="no-print sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-white/85 backdrop-blur-md">
+      <header className="no-print sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-3.5">
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="flex items-center gap-3 text-left focus-visible:outline-none"
+            className="flex cursor-pointer items-center gap-3 text-left transition hover:opacity-90 focus-visible:outline-none"
           >
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-blue-tint)] text-[var(--color-primary)]">
               <Sparkles className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
@@ -278,36 +311,52 @@ export function App() {
             </div>
           </button>
 
-          {route.page === 'planner' && (
-            <div>
-              {healthError ? (
-                <span className="mindly-chip border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)]">
-                  API Offline
-                </span>
-              ) : health ? (
-                <span
-                  className="mindly-chip"
-                  style={
-                    health.llm.configured
-                      ? {
-                          borderColor: 'var(--success-border)',
-                          backgroundColor: 'var(--success-soft)',
-                          color: 'var(--success)',
-                        }
-                      : {
-                          borderColor: 'var(--warning-border)',
-                          backgroundColor: 'var(--warning-soft)',
-                          color: 'var(--warning)',
-                        }
-                  }
-                >
-                  {health.llm.configured
-                    ? `AI Ready (${health.llm.model})`
-                    : 'API Key Missing'}
-                </span>
-              ) : null}
-            </div>
-          )}
+          <div className="flex items-center gap-2.5">
+            {route.page === 'planner' && (
+              <div>
+                {healthError ? (
+                  <span className="mindly-chip border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)]">
+                    API Offline
+                  </span>
+                ) : health ? (
+                  <span
+                    className="mindly-chip"
+                    style={
+                      health.llm.configured
+                        ? {
+                            borderColor: 'var(--success-border)',
+                            backgroundColor: 'var(--success-soft)',
+                            color: 'var(--success)',
+                          }
+                        : {
+                            borderColor: 'var(--warning-border)',
+                            backgroundColor: 'var(--warning-soft)',
+                            color: 'var(--warning)',
+                          }
+                    }
+                  >
+                    {health.llm.configured
+                      ? `AI Ready (${health.llm.model})`
+                      : 'API Key Missing'}
+                  </span>
+                ) : null}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              className="mindly-icon-btn"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4.5 w-4.5 text-[var(--warning)]" strokeWidth={1.85} aria-hidden="true" />
+              ) : (
+                <Moon className="h-4.5 w-4.5 text-[var(--color-primary)]" strokeWidth={1.85} aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -487,16 +536,16 @@ export function App() {
       >
         <div
           style={{ boxShadow: 'var(--shadow-floating)' }}
-          className="flex items-center gap-1.5 rounded-full bg-[#000203] p-1.5"
+          className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#000203] p-1.5"
         >
           <button
             type="button"
             onClick={() => navigate('/')}
             aria-current={route.page === 'home' ? 'page' : undefined}
-            className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-[13px] font-medium transition ${
+            className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full px-4 text-[13px] font-medium transition ${
               route.page === 'home'
                 ? 'bg-white text-[#000203]'
-                : 'text-white/85 hover:text-white'
+                : 'text-white/80 hover:bg-white/10 hover:text-white'
             }`}
           >
             <Home className="h-[19px] w-[19px]" strokeWidth={1.85} aria-hidden="true" />
@@ -507,10 +556,10 @@ export function App() {
             type="button"
             onClick={() => navigate('/planner')}
             aria-current={route.page === 'planner' ? 'page' : undefined}
-            className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-[13px] font-medium transition ${
+            className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full px-4 text-[13px] font-medium transition ${
               route.page === 'planner'
                 ? 'bg-white text-[#000203]'
-                : 'text-white/85 hover:text-white'
+                : 'text-white/80 hover:bg-white/10 hover:text-white'
             }`}
           >
             <CalendarPlus className="h-[19px] w-[19px]" strokeWidth={1.85} aria-hidden="true" />
