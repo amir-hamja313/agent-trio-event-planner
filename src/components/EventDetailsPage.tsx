@@ -26,22 +26,24 @@ export const EventDetailsPage: React.FC<EventDetailsPageProps> = ({
 
   if (!event) {
     return (
-      <div className="mx-auto max-w-xl py-12 text-center">
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-8">
-          <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+      <div className="mx-auto max-w-xl py-10 text-center">
+        <div className="mindly-card py-10">
+          <h2 className="text-[18px] font-semibold text-[var(--text-primary)]">
             Event not found
           </h2>
-          <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+          <p className="mt-1.5 text-[14px] text-[var(--text-secondary)]">
             This saved event may have been deleted or is no longer in browser storage.
           </p>
-          <button
-            type="button"
-            onClick={onBack}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-border)]"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back to Home
-          </button>
+          <div className="mt-6 flex justify-center">
+            <button
+              type="button"
+              onClick={onBack}
+              className="mindly-btn mindly-btn--primary"
+            >
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+              Back to Home
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -56,9 +58,9 @@ export const EventDetailsPage: React.FC<EventDetailsPageProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-border)]"
+          className="mindly-btn mindly-btn--compact mindly-btn--glass"
         >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
           Back to Events
         </button>
 
@@ -67,14 +69,14 @@ export const EventDetailsPage: React.FC<EventDetailsPageProps> = ({
             <button
               type="button"
               onClick={() => onDeleteEvent(event.id)}
-              className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)] transition hover:opacity-85"
+              className="mindly-btn mindly-btn--compact border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)]"
             >
               Confirm Delete
             </button>
             <button
               type="button"
               onClick={() => setConfirmDelete(false)}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+              className="mindly-btn mindly-btn--compact mindly-btn--glass"
             >
               Cancel
             </button>
@@ -83,9 +85,9 @@ export const EventDetailsPage: React.FC<EventDetailsPageProps> = ({
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--danger-border)] hover:text-[var(--danger)]"
+            className="mindly-btn mindly-btn--compact mindly-btn--glass hover:border-[var(--danger-border)] hover:text-[var(--danger)]"
           >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <Trash2 className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
             Delete Event
           </button>
         )}

@@ -64,7 +64,7 @@ function translateValidationIssue(
       };
     case 'BUDGET_MISSING_CONTINGENCY':
       return {
-        title: 'No backup / emergency budget is set aside.',
+        title: 'No backup or emergency budget is set aside.',
         whyItMatters: 'Unexpected last-minute costs are common on event day.',
         recommendedAction: 'Set aside 5%–10% of your budget as a contingency buffer.',
         critical,
@@ -167,7 +167,6 @@ export const ValidationAlerts: React.FC<ValidationAlertsProps> = ({
     })),
   ];
 
-  // Move any high-severity risks into criticalProblems so critical issues are always visually distinct
   const criticalRisks = optionalImprovements.filter((p) => p.critical);
   const nonCriticalImprovements = optionalImprovements.filter((p) => !p.critical);
   const allCritical = [...criticalProblems, ...criticalRisks];
@@ -175,7 +174,7 @@ export const ValidationAlerts: React.FC<ValidationAlertsProps> = ({
   return (
     <section
       aria-labelledby="review-heading"
-      className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 print-break-inside-avoid"
+      className="mindly-card space-y-5 print-break-inside-avoid"
     >
       {/* Final Planning Status */}
       <div
@@ -183,57 +182,58 @@ export const ValidationAlerts: React.FC<ValidationAlertsProps> = ({
           borderColor: statusBanner.borderVar,
           backgroundColor: statusBanner.softVar,
         }}
-        className="flex items-start gap-3 rounded-xl border p-4"
+        className="flex items-start gap-3 rounded-[20px] border p-4"
       >
         <BannerIcon
           style={{ color: statusBanner.colorVar }}
           className="mt-0.5 h-5 w-5 shrink-0"
+          strokeWidth={1.85}
           aria-hidden="true"
         />
         <div>
-          <div className="text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+          <div className="text-[12px] font-medium text-[var(--text-secondary)]">
             Final Planning Status
           </div>
           <div
             style={{ color: statusBanner.colorVar }}
-            className="text-base font-bold"
+            className="text-[18px] font-semibold"
           >
             {statusBanner.title}
           </div>
-          <div className="mt-0.5 text-xs text-[var(--text-primary)] opacity-90">
+          <div className="mt-0.5 text-[13px] text-[var(--text-primary)]">
             {statusBanner.subtitle}
           </div>
         </div>
       </div>
 
       {/* Potential Problems */}
-      <div className="pt-1">
+      <div>
         <div className="flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4 text-[var(--warning)]" aria-hidden="true" />
+          <ShieldAlert className="h-4 w-4 text-[var(--warning)]" strokeWidth={1.85} aria-hidden="true" />
           <h2
             id="review-heading"
-            className="text-lg font-semibold text-[var(--text-primary)]"
+            className="text-[18px] font-semibold text-[var(--text-primary)]"
           >
             Potential Problems
           </h2>
         </div>
 
         {allCritical.length === 0 && nonCriticalImprovements.length === 0 ? (
-          <p className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs text-[var(--text-secondary)]">
+          <p className="mt-3 rounded-[20px] bg-[var(--bg-elevated)] p-4 text-[13px] text-[var(--text-secondary)]">
             No conflicts or major risks were found in this plan.
           </p>
         ) : (
           <div className="mt-3 space-y-4">
             {allCritical.length > 0 && (
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold tracking-wider text-[var(--danger)] uppercase">
+              <div className="space-y-2.5">
+                <h3 className="text-[13px] font-semibold text-[var(--danger)]">
                   Critical Problems ({allCritical.length})
                 </h3>
                 <ul className="space-y-2.5">
                   {allCritical.map((item, idx) => (
                     <li
                       key={`crit-${idx}`}
-                      className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] p-3.5 text-xs"
+                      className="rounded-[20px] border border-[var(--danger-border)] bg-[var(--danger-soft)] p-4 text-[13px]"
                     >
                       <div className="font-semibold text-[var(--text-primary)]">
                         {item.title}
@@ -253,15 +253,15 @@ export const ValidationAlerts: React.FC<ValidationAlertsProps> = ({
             )}
 
             {nonCriticalImprovements.length > 0 && (
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+              <div className="space-y-2.5">
+                <h3 className="text-[13px] font-semibold text-[var(--text-secondary)]">
                   Optional Improvements ({nonCriticalImprovements.length})
                 </h3>
                 <ul className="space-y-2.5">
                   {nonCriticalImprovements.map((item, idx) => (
                     <li
                       key={`opt-${idx}`}
-                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-xs"
+                      className="rounded-[20px] bg-[var(--bg-elevated)] p-4 text-[13px]"
                     >
                       <div className="font-semibold text-[var(--text-primary)]">
                         {item.title}

@@ -73,8 +73,8 @@ export const ExportActions: React.FC<ExportActionsProps> = ({
     .slice(0, 40);
 
   return (
-    <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-5 py-3.5">
-      <div className="text-xs font-medium text-[var(--text-secondary)]">
+    <div className="no-print mindly-card flex flex-wrap items-center justify-between gap-3">
+      <div className="text-[13px] font-medium text-[var(--text-secondary)]">
         Export or print your finalized event plan
       </div>
 
@@ -82,9 +82,9 @@ export const ExportActions: React.FC<ExportActionsProps> = ({
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-border)]"
+          className="mindly-btn mindly-btn--compact mindly-btn--glass"
         >
-          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+          <Printer className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
           Print Plan
         </button>
 
@@ -97,9 +97,9 @@ export const ExportActions: React.FC<ExportActionsProps> = ({
               'application/json'
             )
           }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-border)]"
+          className="mindly-btn mindly-btn--compact mindly-btn--glass"
         >
-          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          <Download className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
           Export JSON
         </button>
 
@@ -112,18 +112,18 @@ export const ExportActions: React.FC<ExportActionsProps> = ({
               'text/markdown'
             )
           }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-border)]"
+          className="mindly-btn mindly-btn--compact mindly-btn--glass"
         >
-          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+          <FileText className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
           Export Markdown
         </button>
 
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--danger)] transition hover:opacity-85"
+          className="mindly-btn mindly-btn--compact border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)]"
         >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          <RotateCcw className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
           {resetLabel}
         </button>
       </div>

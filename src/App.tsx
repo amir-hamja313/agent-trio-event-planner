@@ -3,11 +3,11 @@ import {
   AlertCircle,
   ArrowLeft,
   BrainCircuit,
+  CalendarPlus,
   Hammer,
-  Moon,
-  ShieldAlert,
+  Home,
+  ShieldCheck,
   Sparkles,
-  Sun,
 } from 'lucide-react';
 import { BudgetBreakdown } from './components/BudgetBreakdown';
 import { Checklist } from './components/Checklist';
@@ -37,10 +37,6 @@ import type {
   PlanningInput,
 } from './types/plan';
 
-const THEME_STORAGE_KEY = 'agent-trio-theme';
-
-type Theme = 'dark' | 'light';
-
 type Route =
   | { page: 'home' }
   | { page: 'planner' }
@@ -55,18 +51,6 @@ function parseRoute(pathname: string): Route {
     return { page: 'event', eventId: decodeURIComponent(eventMatch[1]) };
   }
   return { page: 'home' };
-}
-
-function getInitialTheme(): Theme {
-  try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark') {
-      return saved;
-    }
-  } catch {
-    // Ignore storage errors
-  }
-  return 'dark';
 }
 
 function getDefaultDate(): string {
@@ -114,7 +98,6 @@ export function App() {
   const [route, setRoute] = useState<Route>(() =>
     parseRoute(window.location.pathname)
   );
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [savedEvents, setSavedEvents] = useState<SavedEventRecord[]>(() =>
     loadAllSavedEvents()
   );
@@ -148,20 +131,6 @@ export function App() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'light') {
-      root.classList.add('light');
-    } else {
-      root.classList.remove('light');
-    }
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // Ignore storage errors
-    }
-  }, [theme]);
 
   useEffect(() => {
     fetchHealth()
@@ -280,81 +249,63 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)]">
-      {/* Minimal Header */}
-      <header className="no-print sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      {/* Compact Mindly Header */}
+      <header className="no-print sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-3.5">
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="flex items-center gap-2.5 text-left focus-visible:outline-none"
+            className="flex items-center gap-3 text-left focus-visible:outline-none"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-blue-tint)] text-[var(--color-primary)]">
+              <Sparkles className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
             </div>
-            <span className="text-base font-bold tracking-tight text-[var(--text-primary)]">
-              The Agent Trio
-            </span>
+            <div>
+              <span className="block text-[16px] font-semibold tracking-tight text-[var(--text-primary)]">
+                The Agent Trio
+              </span>
+              <span className="block text-[12px] text-[var(--text-secondary)]">
+                {savedEvents.length === 0
+                  ? 'AI Event Workspace'
+                  : `${savedEvents.length} saved ${savedEvents.length === 1 ? 'event' : 'events'}`}
+              </span>
+            </div>
           </button>
 
-          <div className="flex items-center gap-2.5">
-            {route.page === 'planner' && (
-              <>
-                {healthError ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-1 text-xs font-medium text-[var(--danger)]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--danger)]" />
-                    API Offline
-                  </span>
-                ) : health ? (
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
-                    style={
-                      health.llm.configured
-                        ? {
-                            borderColor: 'var(--success-border)',
-                            backgroundColor: 'var(--success-soft)',
-                            color: 'var(--success)',
-                          }
-                        : {
-                            borderColor: 'var(--warning-border)',
-                            backgroundColor: 'var(--warning-soft)',
-                            color: 'var(--warning)',
-                          }
-                    }
-                  >
-                    <span
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{
-                        backgroundColor: health.llm.configured
-                          ? 'var(--success)'
-                          : 'var(--warning)',
-                      }}
-                    />
-                    {health.llm.configured
-                      ? `LLM Ready (${health.llm.model})`
-                      : 'LLM API Key Not Configured'}
-                  </span>
-                ) : null}
-              </>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-              className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] transition hover:border-[var(--accent-border)] hover:text-[var(--text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4 text-[var(--warning)]" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-              )}
-            </button>
-          </div>
+          {route.page === 'planner' && (
+            <div>
+              {healthError ? (
+                <span className="mindly-chip border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)]">
+                  API Offline
+                </span>
+              ) : health ? (
+                <span
+                  className="mindly-chip"
+                  style={
+                    health.llm.configured
+                      ? {
+                          borderColor: 'var(--success-border)',
+                          backgroundColor: 'var(--success-soft)',
+                          color: 'var(--success)',
+                        }
+                      : {
+                          borderColor: 'var(--warning-border)',
+                          backgroundColor: 'var(--warning-soft)',
+                          color: 'var(--warning)',
+                        }
+                  }
+                >
+                  {health.llm.configured
+                    ? `AI Ready (${health.llm.model})`
+                    : 'API Key Missing'}
+                </span>
+              ) : null}
+            </div>
+          )}
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-4xl px-5 pt-6 pb-28">
         {route.page === 'home' && (
           <HomePage
             events={savedEvents}
@@ -378,9 +329,9 @@ export function App() {
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-border)]"
+                className="mindly-btn mindly-btn--compact mindly-btn--glass"
               >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowLeft className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
                 Back to Events
               </button>
             </div>
@@ -394,18 +345,19 @@ export function App() {
             {error && (
               <div
                 role="alert"
-                className="no-print rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] p-4 text-[var(--text-primary)]"
+                className="no-print mindly-card border-[var(--danger-border)] bg-[var(--danger-soft)]"
               >
                 <div className="flex items-start gap-3">
                   <AlertCircle
                     className="mt-0.5 h-5 w-5 shrink-0 text-[var(--danger)]"
+                    strokeWidth={1.85}
                     aria-hidden="true"
                   />
                   <div>
-                    <h2 className="text-sm font-bold text-[var(--danger)]">
+                    <h2 className="text-[15px] font-semibold text-[var(--danger)]">
                       Could not generate plan
                     </h2>
-                    <p className="mt-0.5 text-sm text-[var(--text-primary)]">
+                    <p className="mt-1 text-sm text-[var(--text-primary)]">
                       {error.message}
                     </p>
                     {error.details && error.details.length > 0 && (
@@ -428,41 +380,40 @@ export function App() {
             {isLoading && <PlanningProgress isLoading={true} />}
 
             {!isLoading && !result && (
-              <section className="no-print rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 text-center">
-                <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              <section className="no-print mindly-card text-center">
+                <h2 className="text-[18px] font-semibold text-[var(--text-primary)]">
                   Ready to plan your event
                 </h2>
-                <p className="mx-auto mt-1 max-w-xl text-sm text-[var(--text-secondary)]">
-                  Fill in the event brief above or pick a preset. Three specialized AI
-                  agents and deterministic server checks will collaborate to produce a
-                  verified plan.
+                <p className="mx-auto mt-1.5 max-w-lg text-sm text-[var(--text-secondary)]">
+                  Enter your event details above or pick a preset. Three specialized AI
+                  reviewers will structure, schedule, and verify your plan.
                 </p>
-                <div className="mx-auto mt-6 grid max-w-3xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent)]">
-                      <BrainCircuit className="h-4 w-4" aria-hidden="true" />
+                <div className="mt-5 grid grid-cols-1 gap-3 text-left sm:grid-cols-3">
+                  <div className="rounded-[20px] bg-[var(--bg-elevated)] p-4">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--color-primary)]">
+                      <BrainCircuit className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
                       Mastermind
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      Structures constraints, assigns owners, sets priorities, and maps task dependencies.
+                      Maps goals, guest count, owners, and task priorities.
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+                  <div className="rounded-[20px] bg-[var(--bg-elevated)] p-4">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[var(--success)]">
-                      <Hammer className="h-4 w-4" aria-hidden="true" />
+                      <Hammer className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
                       Workhorse
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      Builds the chronological schedule, INR budget with contingency, and checklist.
+                      Builds the schedule, INR budget split, and action checklist.
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--warning)]">
-                      <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+                  <div className="rounded-[20px] bg-[var(--bg-elevated)] p-4">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                      <ShieldCheck className="h-4 w-4 text-[var(--color-primary)]" strokeWidth={1.85} aria-hidden="true" />
                       Devil&apos;s Advocate
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      Audits conflicts, budget overruns, and risks—triggering 1 revision cycle if needed.
+                      Checks timing overlaps, tight budgets, and event-day risks.
                     </p>
                   </div>
                 </div>
@@ -521,6 +472,45 @@ export function App() {
           </div>
         )}
       </main>
+
+      {/* Mindly Floating Bottom Navigation Bar */}
+      <nav
+        aria-label="Primary navigation"
+        className="no-print fixed bottom-5 left-1/2 z-30 -translate-x-1/2"
+      >
+        <div
+          style={{ boxShadow: 'var(--shadow-floating)' }}
+          className="flex items-center gap-1.5 rounded-full bg-[#000203] p-1.5"
+        >
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            aria-current={route.page === 'home' ? 'page' : undefined}
+            className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-[13px] font-medium transition ${
+              route.page === 'home'
+                ? 'bg-white text-[#000203]'
+                : 'text-white/85 hover:text-white'
+            }`}
+          >
+            <Home className="h-[19px] w-[19px]" strokeWidth={1.85} aria-hidden="true" />
+            {route.page === 'home' && <span>Events</span>}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/planner')}
+            aria-current={route.page === 'planner' ? 'page' : undefined}
+            className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-[13px] font-medium transition ${
+              route.page === 'planner'
+                ? 'bg-white text-[#000203]'
+                : 'text-white/85 hover:text-white'
+            }`}
+          >
+            <CalendarPlus className="h-[19px] w-[19px]" strokeWidth={1.85} aria-hidden="true" />
+            {route.page === 'planner' && <span>Planner</span>}
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }

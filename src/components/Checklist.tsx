@@ -62,32 +62,32 @@ export const Checklist: React.FC<ChecklistProps> = ({
   return (
     <section
       aria-labelledby="checklist-heading"
-      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 print-break-inside-avoid"
+      className="mindly-card print-break-inside-avoid"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <CheckSquare className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+            <CheckSquare className="h-4 w-4 text-[var(--color-primary)]" strokeWidth={1.85} aria-hidden="true" />
             <h2
               id="checklist-heading"
-              className="text-lg font-semibold text-[var(--text-primary)]"
+              className="text-[18px] font-semibold text-[var(--text-primary)]"
             >
               Action Checklist
             </h2>
           </div>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+          <p className="mt-0.5 text-[12px] text-[var(--text-secondary)]">
             Check off tasks as you prepare (progress saves automatically)
           </p>
         </div>
 
-        <div className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+        <div className="mindly-chip font-mono-num">
           {completedCount}/{checklist.length} done ({pct}%)
         </div>
       </div>
 
-      <div className="mb-5 h-2 w-full overflow-hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+      <div className="mb-5 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
         <div
-          style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }}
+          style={{ width: `${pct}%`, backgroundColor: 'var(--color-primary)' }}
           className="h-full rounded-full transition-all duration-300"
         />
       </div>
@@ -98,11 +98,11 @@ export const Checklist: React.FC<ChecklistProps> = ({
           if (items.length === 0) return null;
 
           return (
-            <div key={key} className="space-y-2">
-              <h3 className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+            <div key={key} className="space-y-2.5">
+              <h3 className="text-[13px] font-semibold text-[var(--text-secondary)]">
                 {title} ({items.length})
               </h3>
-              <ul className="space-y-2">
+              <ul className="space-y-2.5">
                 {items.map(({ item, originalIndex }) => {
                   const isChecked = completedSet.has(originalIndex);
                   const priorityStyle =
@@ -135,22 +135,22 @@ export const Checklist: React.FC<ChecklistProps> = ({
                               }
                             : undefined
                         }
-                        className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
+                        className={`flex cursor-pointer items-start gap-3 rounded-[20px] border p-4 transition ${
                           isChecked
                             ? ''
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--accent-border)]'
+                            : 'border-transparent bg-[var(--bg-elevated)] hover:border-[var(--accent-border)]'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => onToggle(originalIndex)}
-                          className="mt-0.5 h-4 w-4 rounded border-[var(--border-input)] accent-[var(--accent)] focus:ring-[var(--accent)]"
+                          className="mt-0.5 h-4.5 w-4.5 rounded border-[var(--border-input)] accent-[#438BEF] focus:ring-[#438BEF]"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span
-                              className={`text-sm font-medium ${
+                              className={`text-[14px] font-medium ${
                                 isChecked
                                   ? 'text-[var(--text-secondary)] line-through'
                                   : 'text-[var(--text-primary)]'
@@ -160,12 +160,12 @@ export const Checklist: React.FC<ChecklistProps> = ({
                             </span>
                             <span
                               style={priorityStyle}
-                              className="rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase"
+                              className="mindly-chip !min-h-[26px] !px-2.5 !text-[11px]"
                             >
                               {item.priority === 'high' ? 'Important' : item.priority}
                             </span>
                           </div>
-                          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
+                          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[12px] text-[var(--text-secondary)]">
                             <span>Assigned to: {item.owner}</span>
                             <span className="font-mono-num">By {item.deadline}</span>
                           </div>

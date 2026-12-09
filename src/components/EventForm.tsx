@@ -146,34 +146,28 @@ export const EventForm: React.FC<EventFormProps> = ({
   };
 
   return (
-    <section
-      aria-labelledby="event-form-heading"
-      className="no-print rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6"
-    >
+    <section aria-labelledby="event-form-heading" className="no-print mindly-card">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2
+          <h1
             id="event-form-heading"
-            className="text-lg font-semibold tracking-tight text-[var(--text-primary)]"
+            className="text-[22px] font-semibold tracking-tight text-[var(--text-primary)]"
           >
-            Event Brief
-          </h2>
-          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
-            Define your constraints. The trio will architect, execute, and audit your plan.
+            Plan a new event
+          </h1>
+          <p className="mt-1 text-[14px] text-[var(--text-secondary)]">
+            Share your event details and let the trio organize your schedule, budget, and checklist.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-medium text-[var(--text-secondary)]">
-            Presets:
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
           {SAMPLE_PRESETS.map((preset) => (
             <button
               key={preset.label}
               type="button"
               disabled={isLoading}
               onClick={() => applyPreset(preset.data)}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] disabled:opacity-50"
+              className="mindly-chip"
             >
               {preset.label}
             </button>
@@ -186,9 +180,9 @@ export const EventForm: React.FC<EventFormProps> = ({
           <div className="md:col-span-2">
             <label
               htmlFor="eventType"
-              className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]"
+              className="mb-2 flex items-center gap-1.5 text-[14px] font-medium text-[var(--text-primary)]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+              <Sparkles className="h-4 w-4 text-[var(--color-primary)]" strokeWidth={1.85} aria-hidden="true" />
               Event Type <span className="text-[var(--danger)]">*</span>
             </label>
             <input
@@ -202,10 +196,10 @@ export const EventForm: React.FC<EventFormProps> = ({
               value={eventType}
               onChange={(e) => setEventType(e.target.value)}
               aria-invalid={Boolean(formErrors.eventType)}
-              className="field-input w-full rounded-xl border px-3.5 py-2.5 text-sm transition focus:outline-none"
+              className="field-input"
             />
             {formErrors.eventType && (
-              <p className="mt-1 text-xs font-medium text-[var(--danger)]" role="alert">
+              <p className="mt-1.5 text-xs font-medium text-[var(--danger)]" role="alert">
                 {formErrors.eventType}
               </p>
             )}
@@ -214,9 +208,9 @@ export const EventForm: React.FC<EventFormProps> = ({
           <div>
             <label
               htmlFor="eventDate"
-              className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]"
+              className="mb-2 flex items-center gap-1.5 text-[14px] font-medium text-[var(--text-primary)]"
             >
-              <Calendar className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+              <Calendar className="h-4 w-4 text-[var(--color-primary)]" strokeWidth={1.85} aria-hidden="true" />
               Event Date <span className="text-[var(--danger)]">*</span>
             </label>
             <input
@@ -228,10 +222,10 @@ export const EventForm: React.FC<EventFormProps> = ({
               value={date}
               onChange={(e) => setDate(e.target.value)}
               aria-invalid={Boolean(formErrors.date)}
-              className="field-input w-full rounded-xl border px-3.5 py-2.5 text-sm transition focus:outline-none"
+              className="field-input"
             />
             {formErrors.date && (
-              <p className="mt-1 text-xs font-medium text-[var(--danger)]" role="alert">
+              <p className="mt-1.5 text-xs font-medium text-[var(--danger)]" role="alert">
                 {formErrors.date}
               </p>
             )}
@@ -240,9 +234,9 @@ export const EventForm: React.FC<EventFormProps> = ({
           <div>
             <label
               htmlFor="preferredStartTime"
-              className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]"
+              className="mb-2 flex items-center gap-1.5 text-[14px] font-medium text-[var(--text-primary)]"
             >
-              <Clock className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+              <Clock className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.85} aria-hidden="true" />
               Preferred Start Time{' '}
               <span className="text-xs font-normal text-[var(--text-secondary)]">
                 (optional)
@@ -255,10 +249,10 @@ export const EventForm: React.FC<EventFormProps> = ({
               value={preferredStartTime}
               onChange={(e) => setPreferredStartTime(e.target.value)}
               aria-invalid={Boolean(formErrors.preferredStartTime)}
-              className="field-input w-full rounded-xl border px-3.5 py-2.5 text-sm transition focus:outline-none"
+              className="field-input"
             />
             {formErrors.preferredStartTime && (
-              <p className="mt-1 text-xs font-medium text-[var(--danger)]" role="alert">
+              <p className="mt-1.5 text-xs font-medium text-[var(--danger)]" role="alert">
                 {formErrors.preferredStartTime}
               </p>
             )}
@@ -267,13 +261,13 @@ export const EventForm: React.FC<EventFormProps> = ({
           <div>
             <label
               htmlFor="budget"
-              className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]"
+              className="mb-2 flex items-center gap-1.5 text-[14px] font-medium text-[var(--text-primary)]"
             >
-              <IndianRupee className="h-3.5 w-3.5 text-[var(--success)]" aria-hidden="true" />
+              <IndianRupee className="h-4 w-4 text-[var(--success)]" strokeWidth={1.85} aria-hidden="true" />
               Total Budget (INR) <span className="text-[var(--danger)]">*</span>
             </label>
             <div className="relative">
-              <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm font-medium text-[var(--text-secondary)]">
+              <span className="pointer-events-none absolute top-1/2 left-4.5 -translate-y-1/2 text-[15px] font-medium text-[var(--text-secondary)]">
                 ₹
               </span>
               <input
@@ -287,11 +281,11 @@ export const EventForm: React.FC<EventFormProps> = ({
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
                 aria-invalid={Boolean(formErrors.budget)}
-                className="field-input font-mono-num w-full rounded-xl border py-2.5 pr-3.5 pl-8 text-sm transition focus:outline-none"
+                className="field-input font-mono-num !pl-9"
               />
             </div>
             {formErrors.budget && (
-              <p className="mt-1 text-xs font-medium text-[var(--danger)]" role="alert">
+              <p className="mt-1.5 text-xs font-medium text-[var(--danger)]" role="alert">
                 {formErrors.budget}
               </p>
             )}
@@ -300,9 +294,9 @@ export const EventForm: React.FC<EventFormProps> = ({
           <div>
             <label
               htmlFor="guests"
-              className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]"
+              className="mb-2 flex items-center gap-1.5 text-[14px] font-medium text-[var(--text-primary)]"
             >
-              <Users className="h-3.5 w-3.5 text-[var(--success)]" aria-hidden="true" />
+              <Users className="h-4 w-4 text-[var(--color-primary)]" strokeWidth={1.85} aria-hidden="true" />
               Number of Guests <span className="text-[var(--danger)]">*</span>
             </label>
             <input
@@ -316,10 +310,10 @@ export const EventForm: React.FC<EventFormProps> = ({
               value={guests}
               onChange={(e) => setGuests(e.target.value)}
               aria-invalid={Boolean(formErrors.guests)}
-              className="field-input font-mono-num w-full rounded-xl border px-3.5 py-2.5 text-sm transition focus:outline-none"
+              className="field-input font-mono-num"
             />
             {formErrors.guests && (
-              <p className="mt-1 text-xs font-medium text-[var(--danger)]" role="alert">
+              <p className="mt-1.5 text-xs font-medium text-[var(--danger)]" role="alert">
                 {formErrors.guests}
               </p>
             )}
@@ -328,9 +322,9 @@ export const EventForm: React.FC<EventFormProps> = ({
           <div className="md:col-span-2">
             <label
               htmlFor="location"
-              className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]"
+              className="mb-2 flex items-center gap-1.5 text-[14px] font-medium text-[var(--text-primary)]"
             >
-              <MapPin className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+              <MapPin className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.85} aria-hidden="true" />
               Location / Venue Type{' '}
               <span className="text-xs font-normal text-[var(--text-secondary)]">
                 (optional)
@@ -345,10 +339,10 @@ export const EventForm: React.FC<EventFormProps> = ({
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               aria-invalid={Boolean(formErrors.location)}
-              className="field-input w-full rounded-xl border px-3.5 py-2.5 text-sm transition focus:outline-none"
+              className="field-input"
             />
             {formErrors.location && (
-              <p className="mt-1 text-xs font-medium text-[var(--danger)]" role="alert">
+              <p className="mt-1.5 text-xs font-medium text-[var(--danger)]" role="alert">
                 {formErrors.location}
               </p>
             )}
@@ -359,14 +353,10 @@ export const EventForm: React.FC<EventFormProps> = ({
           <button
             type="submit"
             disabled={isLoading}
-            style={{
-              backgroundColor: 'var(--btn-primary-bg)',
-              color: 'var(--btn-primary-text)',
-            }}
-            className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            className="mindly-btn mindly-btn--primary"
           >
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            {isLoading ? 'Running Agent Trio...' : 'Generate Event Plan'}
+            <Sparkles className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+            {isLoading ? 'Building Event Plan...' : 'Generate Event Plan'}
           </button>
         </div>
       </form>
