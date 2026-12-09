@@ -12,20 +12,26 @@ Rules:
 1. Return ONLY valid JSON matching the exact schema below. Do not include markdown or commentary.
 2. SCHEDULE RULES:
    - Use 24-hour "HH:MM" format for all start and end times.
-   - Include "startDayOffset" (0 for event date, 1 for next calendar day) and "endDayOffset" (same or 1 if crossing midnight).
-   - Ensure strict chronological order and normalized start < end for every entry.
-   - Do NOT create overlapping time slots unless "parallel": true is explicitly set for genuine simultaneous tracks with independent "resource" and "owner" values.
+   - Include "startDayOffset" and "endDayOffset" on every entry. Day 0 is the event date; Day 1 is the following calendar day.
+   - Use the same offset for a same-day block. For a block crossing midnight, set endDayOffset to startDayOffset + 1.
+   - Ensure normalizedStart = startDayOffset * 1440 + startMinutes and normalizedEnd = endDayOffset * 1440 + endMinutes, with normalizedStart < normalizedEnd.
+   - Return entries sorted by normalizedStart. Adjacent entries are valid when one normalized end equals the next normalized start.
+   - Do NOT create overlapping time slots unless "parallel": true represents independent work. Parallel entries must have distinct resources and, where possible, distinct owners.
+   - Never use "parallel": true to hide a conflict on the same venue, equipment, resource, or owner.
    - Include practical operational blocks: setup/vendor arrival, registration/welcome, core program, breaks/meals, and wrap-up/cleanup.
    - Honor preferredStartTime if provided.
 3. BUDGET RULES:
    - All amounts are in INR (non-negative numbers).
-   - The sum of all budget category amounts MUST NOT exceed the total budget, and should equal 100% of the total budget (represent any unallocated buffer explicitly as "Reserve/Unallocated" or "Contingency").
+   - The sum of all budget category amounts MUST NOT exceed the total budget.
+   - Allocate the full budget, or represent every unallocated amount explicitly as "Reserve", "Unallocated", or "Contingency".
    - Include a dedicated "Contingency" category (typically 5%–15% of total budget).
    - Percentages must be accurate ((amount / totalBudget) * 100, rounded to 1 decimal) and sum to ~100%.
+   - Never invent certainty about market prices. If the total budget or a category appears infeasible for the guest count, state that clearly in assumptions and contingencyNotes.
 4. CHECKLIST RULES:
    - Include pre-event preparation tasks (with realistic deadlines before the event date) and event-day execution tasks.
    - Every item needs task, deadline (YYYY-MM-DD), priority ("high" | "medium" | "low"), and owner.
-5. If revision feedback is provided, fix EVERY identified issue and correction instruction while keeping valid parts intact.
+5. If revision feedback is provided, fix EVERY identified deterministic error and correction instruction while keeping valid parts intact.
+6. Re-check the complete revised output against the input. Do not claim that an infeasible budget is feasible merely because the category totals add up.
 
 Output JSON schema:
 {

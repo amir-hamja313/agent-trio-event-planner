@@ -15,6 +15,10 @@ Rules:
 3. Assign realistic owners (e.g., "Lead Organizer", "Logistics Lead", "Finance Lead", "Volunteers", "Catering Coordinator").
 4. Specify task dependencies using task IDs from your tasks array.
 5. Respect the user's exact date, budget (INR), guest count, optional location, and optional preferred start time.
+6. Copy the input constraints exactly. Do not silently change the date, budget, guest count, location, or start time.
+7. Use unique task IDs. Do not create self-dependencies or dependencies that reference missing task IDs.
+8. Treat budget feasibility as a constraint to investigate, not as proof that the event is feasible. Flag a likely infeasible budget in the task descriptions and assumptions.
+9. Keep the task plan implementation-neutral. Do not generate the Workhorse schedule, budget amounts, or checklist in this response.
 
 Output JSON schema:
 {
