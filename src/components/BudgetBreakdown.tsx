@@ -1,10 +1,11 @@
 import React from 'react';
-import { IndianRupee } from 'lucide-react';
+import { AlertTriangle, IndianRupee } from 'lucide-react';
 import type { BudgetItem, DeterministicValidationResult } from '../types/plan';
 
 interface BudgetBreakdownProps {
   budget: BudgetItem[];
   totalBudget: number;
+  guests: number;
   validation: DeterministicValidationResult;
   contingencyNotes?: string;
 }
@@ -33,6 +34,7 @@ function isFiniteNum(value: unknown): value is number {
 export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
   budget,
   totalBudget,
+  guests,
   validation,
   contingencyNotes,
 }) => {
@@ -48,11 +50,13 @@ export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
     : 0;
   const budgetPerGuest = isFiniteNum(metrics?.budgetPerGuest)
     ? metrics.budgetPerGuest
-    : null;
+    : guests > 0
+      ? Number((totalBudget / guests).toFixed(2))
+      : null;
   const cateringPerGuest = isFiniteNum(metrics?.cateringPerGuest)
     ? metrics.cateringPerGuest
     : null;
-  const isOverBudget = allocatedTotal > totalBudget;
+  const isOverBudget = allocatedTotal > totalBudget + 1;
 
   return (
     <section
@@ -67,19 +71,20 @@ export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
               id="budget-heading"
               className="text-lg font-semibold text-[var(--text-primary)]"
             >
-              INR Budget Breakdown
+              Budget Breakdown
             </h2>
           </div>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Category-wise allocation verified against your ₹
-            {totalBudget.toLocaleString('en-IN')} ceiling
+            Your ₹{formatInr(totalBudget)} budget split across {budget.length}{' '}
+            {budget.length === 1 ? 'category' : 'categories'}
+            {budgetPerGuest !== null && ` (₹${formatInr(budgetPerGuest)} per guest overall)`}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-right">
             <div className="text-[11px] font-medium text-[var(--text-secondary)]">
-              Allocated
+              Total Allocated
             </div>
             <div
               style={{
@@ -87,38 +92,59 @@ export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
               }}
               className="font-mono-num text-sm font-bold"
             >
-              ₹{allocatedTotal.toLocaleString('en-IN')} ({percentageSum}%)
+              ₹{formatInr(allocatedTotal)} ({percentageSum}%)
             </div>
           </div>
+
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-right">
             <div className="text-[11px] font-medium text-[var(--text-secondary)]">
-              {budgetRemaining >= 0 ? 'Unallocated' : 'Overrun'}
+              {budgetRemaining >= 0 ? 'Remaining' : 'Over Budget'}
             </div>
             <div
               style={{
-                color:
-                  budgetRemaining < 0 ? 'var(--danger)' : 'var(--success)',
+                color: budgetRemaining < 0 ? 'var(--danger)' : 'var(--success)',
               }}
               className="font-mono-num text-sm font-bold"
             >
-              ₹{Math.abs(budgetRemaining).toLocaleString('en-IN')}
+              ₹{formatInr(Math.abs(budgetRemaining))}
             </div>
           </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-right">
-            <div className="text-[11px] font-medium text-[var(--text-secondary)]">
-              Per Guest
+
+          {cateringPerGuest !== null && (
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-right">
+              <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+                Food / Guest
+              </div>
+              <div className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
+                ₹{formatInr(cateringPerGuest)}
+              </div>
             </div>
-            <div className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
-              {budgetPerGuest !== null ? `₹${formatInr(budgetPerGuest)}` : '—'}
-              {cateringPerGuest !== null && (
-                <span className="ml-1 text-[11px] font-normal text-[var(--text-secondary)]">
-                  (Food: ₹{formatInr(cateringPerGuest)})
-                </span>
-              )}
-            </div>
-          </div>
+          )}
         </div>
       </div>
+
+      {/* Plain-language budget summary note */}
+      {isOverBudget && (
+        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] p-3 text-xs text-[var(--text-primary)]">
+          <AlertTriangle
+            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--danger)]"
+            aria-hidden="true"
+          />
+          <span>
+            <strong className="text-[var(--danger)]">Over budget:</strong> This plan
+            spends ₹{formatInr(Math.abs(budgetRemaining))} more than your ₹
+            {formatInr(totalBudget)} limit. Reduce one or more categories before booking.
+          </span>
+        </div>
+      )}
+
+      {!isOverBudget && budgetRemaining > 1 && (
+        <div className="mb-4 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-soft)] p-3 text-xs text-[var(--text-primary)]">
+          <strong className="text-[var(--warning)]">Unassigned funds:</strong> ₹
+          {formatInr(budgetRemaining)} of your budget is not yet assigned to a category.
+          Keep it aside as an emergency buffer.
+        </div>
+      )}
 
       {/* Stacked Allocation Bar */}
       <div
@@ -133,7 +159,7 @@ export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
               width: `${Math.max(item.percentage, 1)}%`,
               backgroundColor: CHART_COLORS[idx % CHART_COLORS.length],
             }}
-            title={`${item.category}: ₹${item.amount.toLocaleString('en-IN')} (${item.percentage}%)`}
+            title={`${item.category}: ₹${formatInr(item.amount)} (${item.percentage}%)`}
             className="transition-all"
           />
         ))}
@@ -143,6 +169,11 @@ export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
       <div className="space-y-3">
         {budget.map((item, idx) => {
           const color = CHART_COLORS[idx % CHART_COLORS.length];
+          const perGuest =
+            guests > 0 && isFiniteNum(item.amount)
+              ? Math.round(item.amount / guests)
+              : null;
+
           return (
             <div
               key={`${item.category}-${idx}`}
@@ -160,10 +191,15 @@ export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
                   </span>
                 </div>
 
-                <div className="font-mono-num flex items-center gap-2 text-sm">
+                <div className="font-mono-num flex flex-wrap items-center gap-2 text-sm">
                   <span className="font-bold text-[var(--text-primary)]">
-                    ₹{item.amount.toLocaleString('en-IN')}
+                    ₹{formatInr(item.amount)}
                   </span>
+                  {perGuest !== null && (
+                    <span className="text-xs text-[var(--text-secondary)]">
+                      (₹{formatInr(perGuest)}/guest)
+                    </span>
+                  )}
                   <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
                     {item.percentage}%
                   </span>
@@ -193,7 +229,7 @@ export const BudgetBreakdown: React.FC<BudgetBreakdownProps> = ({
       {contingencyNotes && (
         <div className="mt-4 rounded-xl border border-[var(--success-border)] bg-[var(--success-soft)] p-3 text-xs text-[var(--text-primary)]">
           <span className="font-semibold text-[var(--success)]">
-            Contingency Guidance:
+            Backup Budget Tip:
           </span>{' '}
           {contingencyNotes}
         </div>

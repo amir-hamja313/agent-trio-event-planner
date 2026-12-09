@@ -99,13 +99,6 @@ export const EventDetailsPage: React.FC<EventDetailsPageProps> = ({
         assumptions={data.plan.workhorse.assumptions}
       />
 
-      <PlanningProgress
-        isLoading={false}
-        trace={data.agentTrace}
-        durationMs={data.durationMs}
-        revisionPerformed={data.review.revisionPerformed}
-      />
-
       <ValidationAlerts
         reviewStatus={data.review.status}
         revisionPerformed={data.review.revisionPerformed}
@@ -117,22 +110,32 @@ export const EventDetailsPage: React.FC<EventDetailsPageProps> = ({
       <ScheduleTable
         schedule={data.plan.workhorse.schedule}
         eventDate={data.plan.input.date}
+        validationErrors={data.validation.errors}
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <BudgetBreakdown
           budget={data.plan.workhorse.budget}
           totalBudget={data.plan.input.budget}
+          guests={data.plan.input.guests}
           validation={data.validation}
           contingencyNotes={data.plan.workhorse.contingencyNotes}
         />
 
         <Checklist
           checklist={data.plan.workhorse.checklist}
+          eventDate={data.plan.input.date}
           completedIndices={completedChecklist}
           onToggle={(idx) => onToggleChecklist(event.id, idx)}
         />
       </div>
+
+      <PlanningProgress
+        isLoading={false}
+        trace={data.agentTrace}
+        durationMs={data.durationMs}
+        revisionPerformed={data.review.revisionPerformed}
+      />
     </div>
   );
 };

@@ -19,7 +19,7 @@ interface HomePageProps {
 function getApprovalBadge(status: FinalReviewStatus) {
   if (status === 'approved') {
     return {
-      label: 'Approved',
+      label: 'Ready to use',
       style: {
         color: 'var(--success)',
         backgroundColor: 'var(--success-soft)',
@@ -29,7 +29,7 @@ function getApprovalBadge(status: FinalReviewStatus) {
   }
   if (status === 'approved_with_warnings') {
     return {
-      label: 'Approved with Warnings',
+      label: 'Ready with warnings',
       style: {
         color: 'var(--warning)',
         backgroundColor: 'var(--warning-soft)',
@@ -38,7 +38,7 @@ function getApprovalBadge(status: FinalReviewStatus) {
     };
   }
   return {
-    label: 'Needs Attention',
+    label: 'Needs attention',
     style: {
       color: 'var(--danger)',
       backgroundColor: 'var(--danger-soft)',

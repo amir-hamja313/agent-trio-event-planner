@@ -425,12 +425,7 @@ export function App() {
               </div>
             )}
 
-            <PlanningProgress
-              isLoading={isLoading}
-              trace={result?.agentTrace}
-              durationMs={result?.durationMs}
-              revisionPerformed={result?.review.revisionPerformed}
-            />
+            {isLoading && <PlanningProgress isLoading={true} />}
 
             {!isLoading && !result && (
               <section className="no-print rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 text-center">
@@ -495,22 +490,32 @@ export function App() {
                 <ScheduleTable
                   schedule={result.plan.workhorse.schedule}
                   eventDate={result.plan.input.date}
+                  validationErrors={result.validation.errors}
                 />
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                   <BudgetBreakdown
                     budget={result.plan.workhorse.budget}
                     totalBudget={result.plan.input.budget}
+                    guests={result.plan.input.guests}
                     validation={result.validation}
                     contingencyNotes={result.plan.workhorse.contingencyNotes}
                   />
 
                   <Checklist
                     checklist={result.plan.workhorse.checklist}
+                    eventDate={result.plan.input.date}
                     completedIndices={completedChecklist}
                     onToggle={handleToggleChecklist}
                   />
                 </div>
+
+                <PlanningProgress
+                  isLoading={false}
+                  trace={result.agentTrace}
+                  durationMs={result.durationMs}
+                  revisionPerformed={result.review.revisionPerformed}
+                />
               </div>
             )}
           </div>

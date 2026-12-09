@@ -4,12 +4,12 @@ import {
   AlertTriangle,
   CheckCircle2,
   ShieldAlert,
-  ShieldCheck,
 } from 'lucide-react';
 import type {
   DeterministicValidationResult,
   DevilsAdvocateOutput,
   FinalReviewStatus,
+  ValidationIssue,
 } from '../types/plan';
 
 interface ValidationAlertsProps {
@@ -20,32 +20,85 @@ interface ValidationAlertsProps {
   validation: DeterministicValidationResult;
 }
 
-function getSeverityStyle(severity: 'high' | 'medium' | 'low') {
-  if (severity === 'high') {
-    return {
-      color: 'var(--danger)',
-      backgroundColor: 'var(--danger-soft)',
-      borderColor: 'var(--danger-border)',
-    };
+interface PlainProblem {
+  title: string;
+  whyItMatters: string;
+  recommendedAction: string;
+  critical: boolean;
+}
+
+function translateValidationIssue(
+  issue: ValidationIssue,
+  critical: boolean
+): PlainProblem {
+  switch (issue.code) {
+    case 'BUDGET_EXCEEDED':
+      return {
+        title: issue.message,
+        whyItMatters: 'You will run out of funds unless costs are trimmed or the budget is raised.',
+        recommendedAction: 'Lower one or more budget categories so the total fits within your limit.',
+        critical,
+      };
+    case 'BUDGET_INFEASIBLE_PER_GUEST':
+    case 'CATERING_INFEASIBLE_PER_GUEST':
+      return {
+        title: issue.message.replace(/^Heuristic feasibility check failed:\s*/i, ''),
+        whyItMatters: 'The amount per person is very tight for this guest count and may not cover basic vendor costs.',
+        recommendedAction: 'Increase the total budget, reduce the guest count, or plan for light refreshments only.',
+        critical,
+      };
+    case 'BUDGET_LOW_PER_GUEST':
+    case 'CATERING_LOW_PER_GUEST':
+      return {
+        title: issue.message.replace(/^Heuristic feasibility warning:\s*/i, ''),
+        whyItMatters: 'Costs per person are on the low side, so vendor quotes could come in higher.',
+        recommendedAction: 'Confirm catering and venue quotes early before finalizing.',
+        critical,
+      };
+    case 'BUDGET_UNDER_ALLOCATED':
+      return {
+        title: issue.message,
+        whyItMatters: 'Unassigned money can easily be overspent accidentally during event prep.',
+        recommendedAction: 'Assign the remaining amount to a clear Contingency or Reserve category.',
+        critical,
+      };
+    case 'BUDGET_MISSING_CONTINGENCY':
+      return {
+        title: 'No backup / emergency budget is set aside.',
+        whyItMatters: 'Unexpected last-minute costs are common on event day.',
+        recommendedAction: 'Set aside 5%–10% of your budget as a contingency buffer.',
+        critical,
+      };
+    case 'SCHEDULE_OVERLAP':
+    case 'SCHEDULE_RESOURCE_CONFLICT':
+      return {
+        title: issue.message,
+        whyItMatters: 'Two activities cannot use the same space, equipment, or person at the exact same time.',
+        recommendedAction: 'Adjust the start or end times, or assign a separate team/room.',
+        critical,
+      };
+    case 'SCHEDULE_INVALID_RANGE':
+    case 'SCHEDULE_NOT_CHRONOLOGICAL':
+      return {
+        title: issue.message,
+        whyItMatters: 'The timeline order or end time needs correction so volunteers know what happens next.',
+        recommendedAction: 'Check the start and end times (and Next Day labels for overnight events).',
+        critical,
+      };
+    default:
+      return {
+        title: issue.message,
+        whyItMatters: critical
+          ? 'This conflict should be resolved before booking vendors.'
+          : 'Addressing this will make your event run more smoothly.',
+        recommendedAction: 'Review the relevant section below and adjust as needed.',
+        critical,
+      };
   }
-  if (severity === 'medium') {
-    return {
-      color: 'var(--warning)',
-      backgroundColor: 'var(--warning-soft)',
-      borderColor: 'var(--warning-border)',
-    };
-  }
-  return {
-    color: 'var(--text-secondary)',
-    backgroundColor: 'var(--bg-card)',
-    borderColor: 'var(--border-subtle)',
-  };
 }
 
 export const ValidationAlerts: React.FC<ValidationAlertsProps> = ({
   reviewStatus,
-  revisionPerformed,
-  initialReview,
   finalReview,
   validation,
 }) => {
@@ -56,9 +109,9 @@ export const ValidationAlerts: React.FC<ValidationAlertsProps> = ({
           softVar: 'var(--success-soft)',
           borderVar: 'var(--success-border)',
           icon: CheckCircle2,
-          title: 'Plan Approved',
+          title: 'Ready to use',
           subtitle:
-            "Passed all deterministic checks and Devil's Advocate critical audit.",
+            'Your schedule, budget, and checklist all look solid with no conflicts found.',
         }
       : reviewStatus === 'approved_with_warnings'
         ? {
@@ -66,45 +119,65 @@ export const ValidationAlerts: React.FC<ValidationAlertsProps> = ({
             softVar: 'var(--warning-soft)',
             borderVar: 'var(--warning-border)',
             icon: AlertTriangle,
-            title: 'Approved with Warnings',
+            title: 'Ready with warnings',
             subtitle:
-              'Deterministic constraints passed, but review the advisory warnings and risks below.',
+              'The core plan works, but there are a few helpful suggestions to review below.',
           }
         : {
             colorVar: 'var(--danger)',
             softVar: 'var(--danger-soft)',
             borderVar: 'var(--danger-border)',
             icon: AlertOctagon,
-            title: 'Needs Attention (Validation Errors)',
+            title: 'Needs attention',
             subtitle:
-              'Deterministic validation detected constraint violations. Review and adjust before execution.',
+              'There are important budget or timing issues that should be fixed before using this plan.',
           };
 
   const BannerIcon = statusBanner.icon;
+
+  const criticalProblems: PlainProblem[] = [
+    ...validation.errors.map((e) => translateValidationIssue(e, true)),
+    ...finalReview.issues
+      .filter((i) => i.severity === 'high')
+      .map((i) => ({
+        title: i.message,
+        whyItMatters: `This affects your ${i.target} and could disrupt the event if left unresolved.`,
+        recommendedAction:
+          finalReview.corrections[0] ||
+          `Review and adjust your ${i.target} before finalizing.`,
+        critical: true,
+      })),
+  ];
+
+  const optionalImprovements: PlainProblem[] = [
+    ...validation.warnings.map((w) => translateValidationIssue(w, false)),
+    ...finalReview.issues
+      .filter((i) => i.severity !== 'high')
+      .map((i) => ({
+        title: i.message,
+        whyItMatters: `Minor ${i.type} consideration that is worth double-checking.`,
+        recommendedAction: `Consider updating your ${i.target} if needed.`,
+        critical: false,
+      })),
+    ...finalReview.risks.map((r) => ({
+      title: r.risk,
+      whyItMatters: 'Potential event-day risk based on your event type and guest count.',
+      recommendedAction: r.mitigation,
+      critical: r.severity === 'high',
+    })),
+  ];
+
+  // Move any high-severity risks into criticalProblems so critical issues are always visually distinct
+  const criticalRisks = optionalImprovements.filter((p) => p.critical);
+  const nonCriticalImprovements = optionalImprovements.filter((p) => !p.critical);
+  const allCritical = [...criticalProblems, ...criticalRisks];
 
   return (
     <section
       aria-labelledby="review-heading"
       className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 print-break-inside-avoid"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4 text-[var(--warning)]" aria-hidden="true" />
-          <h2
-            id="review-heading"
-            className="text-lg font-semibold text-[var(--text-primary)]"
-          >
-            Audit, Validation & Risks
-          </h2>
-        </div>
-        {revisionPerformed && (
-          <span className="rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--accent)]">
-            Revised after initial Devil&apos;s Advocate feedback
-          </span>
-        )}
-      </div>
-
-      {/* Overall Review Outcome */}
+      {/* Final Planning Status */}
       <div
         style={{
           borderColor: statusBanner.borderVar,
@@ -118,9 +191,12 @@ export const ValidationAlerts: React.FC<ValidationAlertsProps> = ({
           aria-hidden="true"
         />
         <div>
+          <div className="text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+            Final Planning Status
+          </div>
           <div
             style={{ color: statusBanner.colorVar }}
-            className="text-sm font-bold"
+            className="text-base font-bold"
           >
             {statusBanner.title}
           </div>
@@ -130,146 +206,82 @@ export const ValidationAlerts: React.FC<ValidationAlertsProps> = ({
         </div>
       </div>
 
-      {/* Deterministic Errors & Warnings */}
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[var(--text-primary)] uppercase">
-            <ShieldCheck className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
-            Deterministic Server Validation
-          </div>
-          <span
-            style={
-              validation.valid
-                ? {
-                    color: 'var(--success)',
-                    backgroundColor: 'var(--success-soft)',
-                    borderColor: 'var(--success-border)',
-                  }
-                : {
-                    color: 'var(--danger)',
-                    backgroundColor: 'var(--danger-soft)',
-                    borderColor: 'var(--danger-border)',
-                  }
-            }
-            className="rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+      {/* Potential Problems */}
+      <div className="pt-1">
+        <div className="flex items-center gap-2">
+          <ShieldAlert className="h-4 w-4 text-[var(--warning)]" aria-hidden="true" />
+          <h2
+            id="review-heading"
+            className="text-lg font-semibold text-[var(--text-primary)]"
           >
-            {validation.valid ? 'PASSED' : `${validation.errors.length} ERROR(S)`}
-          </span>
+            Potential Problems
+          </h2>
         </div>
 
-        {validation.errors.length === 0 && validation.warnings.length === 0 ? (
-          <p className="mt-2 text-xs text-[var(--text-secondary)]">
-            All programmatic checks passed (budget ceiling, non-negative amounts, chronological order, no overlaps, checklist deadlines).
+        {allCritical.length === 0 && nonCriticalImprovements.length === 0 ? (
+          <p className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs text-[var(--text-secondary)]">
+            No conflicts or major risks were found in this plan.
           </p>
         ) : (
-          <ul className="mt-2.5 space-y-1.5 text-xs">
-            {validation.errors.map((err, i) => (
-              <li
-                key={`err-${i}`}
-                className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2 text-[var(--text-primary)]"
-              >
-                <span className="font-mono-num font-semibold text-[var(--danger)]">
-                  [{err.code}]
-                </span>{' '}
-                {err.message}
-              </li>
-            ))}
-            {validation.warnings.map((warn, i) => (
-              <li
-                key={`warn-${i}`}
-                className="rounded-lg border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3 py-2 text-[var(--text-primary)]"
-              >
-                <span className="font-mono-num font-semibold text-[var(--warning)]">
-                  [{warn.code}]
-                </span>{' '}
-                {warn.message}
-              </li>
-            ))}
-          </ul>
+          <div className="mt-3 space-y-4">
+            {allCritical.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold tracking-wider text-[var(--danger)] uppercase">
+                  Critical Problems ({allCritical.length})
+                </h3>
+                <ul className="space-y-2.5">
+                  {allCritical.map((item, idx) => (
+                    <li
+                      key={`crit-${idx}`}
+                      className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] p-3.5 text-xs"
+                    >
+                      <div className="font-semibold text-[var(--text-primary)]">
+                        {item.title}
+                      </div>
+                      <p className="mt-1 text-[var(--text-secondary)]">
+                        <strong className="text-[var(--text-primary)]">Why it matters:</strong>{' '}
+                        {item.whyItMatters}
+                      </p>
+                      <p className="mt-1 text-[var(--text-primary)]">
+                        <strong className="text-[var(--danger)]">Recommended action:</strong>{' '}
+                        {item.recommendedAction}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {nonCriticalImprovements.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+                  Optional Improvements ({nonCriticalImprovements.length})
+                </h3>
+                <ul className="space-y-2.5">
+                  {nonCriticalImprovements.map((item, idx) => (
+                    <li
+                      key={`opt-${idx}`}
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-xs"
+                    >
+                      <div className="font-semibold text-[var(--text-primary)]">
+                        {item.title}
+                      </div>
+                      <p className="mt-1 text-[var(--text-secondary)]">
+                        <strong className="text-[var(--text-primary)]">Why it matters:</strong>{' '}
+                        {item.whyItMatters}
+                      </p>
+                      <p className="mt-1 text-[var(--text-secondary)]">
+                        <strong className="text-[var(--success)]">Recommended action:</strong>{' '}
+                        {item.recommendedAction}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         )}
       </div>
-
-      {/* Initial Revision Log if revision occurred */}
-      {revisionPerformed && initialReview.corrections.length > 0 && (
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
-          <h3 className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
-            Corrections Sent to Workhorse (Pass 1 → Pass 2)
-          </h3>
-          <ul className="mt-2 list-inside list-disc space-y-1 text-xs text-[var(--text-secondary)]">
-            {initialReview.corrections.map((c, i) => (
-              <li key={i}>{c}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Unresolved Devil's Advocate Issues */}
-      {finalReview.issues.length > 0 && (
-        <div className="rounded-xl border border-[var(--warning-border)] bg-[var(--warning-soft)] p-4">
-          <h3 className="text-xs font-semibold tracking-wider text-[var(--warning)] uppercase">
-            Remaining Devil&apos;s Advocate Observations
-          </h3>
-          <ul className="mt-2 space-y-2 text-xs">
-            {finalReview.issues.map((issue, idx) => (
-              <li
-                key={idx}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[var(--text-primary)] uppercase">
-                    {issue.type} · {issue.target}
-                  </span>
-                  <span
-                    style={getSeverityStyle(issue.severity)}
-                    className="rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase"
-                  >
-                    {issue.severity}
-                  </span>
-                </div>
-                <p className="mt-1 text-[var(--text-secondary)]">{issue.message}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Risks & Mitigations Panel */}
-      {finalReview.risks.length > 0 && (
-        <div>
-          <h3 className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
-            Event Risks & Recommended Mitigations
-          </h3>
-          <div className="mt-2.5 grid grid-cols-1 gap-2.5 md:grid-cols-2">
-            {finalReview.risks.map((item, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--text-primary)]">
-                    Risk #{idx + 1}
-                  </span>
-                  <span
-                    style={getSeverityStyle(item.severity)}
-                    className="rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase"
-                  >
-                    {item.severity}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs font-medium text-[var(--text-primary)]">
-                  {item.risk}
-                </p>
-                <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
-                  <span className="font-semibold text-[var(--success)]">
-                    Mitigation:
-                  </span>{' '}
-                  {item.mitigation}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </section>
   );
 };
