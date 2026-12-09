@@ -2,6 +2,10 @@
 
 A full-stack AI Event Planner powered by three specialized, independent agents (**Mastermind**, **Workhorse**, and **Devil's Advocate**) backed by **deterministic server-side validation** and a single bounded revision cycle.
 
+## Demo Video
+
+- [Watch Demo Walkthrough (Google Drive)](https://drive.google.com/file/d/1pc7836SfRwXUvbDJRckcYlQASo590hCR/view?usp=drive_link)
+
 ## Architecture
 
 ```text
