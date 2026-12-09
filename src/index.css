@@ -124,6 +124,10 @@
     font-family: "Outfit", sans-serif;
     font-variant-numeric: tabular-nums;
   }
+
+  svg.lucide {
+    flex-shrink: 0;
+  }
 }
 
 /* Canonical Mindly Pill Controls (height / 2) */
@@ -221,6 +225,7 @@
 .mindly-icon-btn {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -235,14 +240,26 @@
   transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
+.mindly-icon-btn svg {
+  transition: transform 160ms ease;
+}
+
 .mindly-icon-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   background: var(--glass-surface-hover);
   border-color: var(--accent-border);
 }
 
+.mindly-icon-btn:hover:not(:disabled) svg {
+  transform: scale(1.08);
+}
+
 .mindly-icon-btn:active:not(:disabled) {
   transform: scale(0.96);
+}
+
+.mindly-icon-btn:active:not(:disabled) svg {
+  transform: scale(0.94);
 }
 
 /* Canonical Mindly Inputs (52px height, 26px pill radius) */

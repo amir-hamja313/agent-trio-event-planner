@@ -209,9 +209,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                               type="button"
                               onClick={() => onNavigate(`/events/${event.id}`)}
                               aria-label={`Open ${event.title}`}
-                              className="mindly-icon-btn !border-white/15 !bg-[#000203] !text-white hover:!border-[var(--accent-border)] hover:!bg-[#438BEF]"
+                              className="mindly-icon-btn group/arrow !border-white/15 !bg-[#000203] !text-white hover:!border-[var(--accent-border)] hover:!bg-[#438BEF]"
                             >
-                              <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                              <ArrowUpRight className="h-4 w-4 transition-transform group-hover/arrow:translate-x-0.5 group-hover/arrow:-translate-y-0.5 sm:h-4.5 sm:w-4.5" strokeWidth={2} aria-hidden="true" />
                             </button>
                           </>
                         )}

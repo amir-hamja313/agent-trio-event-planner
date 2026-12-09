@@ -294,10 +294,10 @@ export function App() {
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="flex cursor-pointer items-center gap-3 text-left transition hover:opacity-90 focus-visible:outline-none"
+            className="group flex cursor-pointer items-center gap-2.5 text-left transition hover:opacity-90 focus-visible:outline-none sm:gap-3"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-blue-tint)] text-[var(--color-primary)]">
-              <Sparkles className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-blue-tint)] text-[var(--color-primary)] transition-transform group-hover:scale-105 sm:h-10 sm:w-10">
+              <Sparkles className="h-4.5 w-4.5 sm:h-5 sm:w-5" strokeWidth={1.85} aria-hidden="true" />
             </div>
             <div>
               <span className="block text-[16px] font-semibold tracking-tight text-[var(--text-primary)]">
